@@ -1,0 +1,161 @@
+---
+name: launch-video
+description: Create, edit, visually audit, and export polished product launch & changelog videos (Linear / Notion style) for any project, using the Launch Studio (Remotion) folder on this computer. Use when the user asks to make a launch video, feature announcement video, changelog video, or product demo video.
+---
+
+# Launch Video
+
+All videos live in one Launch Studio folder. You can start from any project on this computer.
+
+**Find the studio first.** This skill sits inside it, at `skills/launch-video/`:
+
+```bash
+STUDIO="$(cd "$(realpath "<base directory of this skill>")/../.." && pwd)"
+```
+
+With the `launch-studio` MCP server connected, `studio_status` returns the same folder, and its tools run the commands below for you. Run shell commands from `$STUDIO`.
+
+- **Brand presets:** `src/brands/<project>.ts`
+- **Motion kit:** `src/kit/` (`Stage`, `DeviceFrame`, `CameraRig`, `CapturedDemo`, `EditedVideo`, `Spotlight`, `CalloutPath`, `KineticHeadline`, `FeatureBadge`, `CursorLayer`, `CaptionTrack`, `CaptionBar`, `SyncedCaptions`, `OutroCard`, `AudioBed`, `SfxTrack`, `createEdit`, `tightenCapture`, `fitMusic`, `useFormat`, `zoomBlur`, `whipPan`, `blurDissolve`, `useBeatPulse`, `cueFrame`, `SPRINGS`)
+- **Worked example:** `src/projects/_example/StarterLaunch.tsx`. Read it before building: it shows the kit in one finished video, in both formats
+- **More motion blocks:** the `@remocn` registry in `components.json` (`pnpm dlx shadcn@latest add @remocn/<component>`)
+- **Shot recipes and review checklist:** read [SHOT_RECIPES.md](./SHOT_RECIPES.md) before designing scenes and [CRITIC_RUBRIC.md](./CRITIC_RUBRIC.md) before exporting
+- **Videos:** `src/projects/<project>/<slug>/`
+- **Recordings, screenshots, sound:** `public/projects/<project>/<slug>/`. MP4s there are temporary working files
+- **Final files:** `out/`
+
+---
+
+## Step 1: Gather Context & Capture Crisp Product UI
+
+Before writing any storyboard or code:
+
+1. **Identify the project and feature.**
+   - Look at the current directory (or the project the user named): branch, recent commits, changelog entry, README, or the feature's UI files.
+   - Extract **real UI copy, feature names, and routes**. Never invent button labels or claims.
+2. **Check or create the brand preset** in `src/brands/`. If it is missing, read the project's theme (`globals.css`, `tailwind.config.*`, brand assets) and run:
+   ```bash
+   pnpm new:brand <project> "<Display Name>" "<#primaryHex>" <light|dark>
+   ```
+   Then put the exact colors, fonts and URL in the generated file, and the logo in `public/brands/<project>/`. If the logo has the name written out, set `wordmark: { path, aspectRatio }`; the outro uses it.
+3. **Collect crisp visual assets.**
+   - **Option A, automated capture (best for live web apps):** write a scenario JSON (`pnpm capture:demo --init <file.json>` makes a template) and run:
+     ```bash
+     pnpm capture:demo --script <scenario.json> --out public/projects/<project>/<slug>/demo.mp4
+     ```
+     It records at **2x** and writes `demo.capture.json` with `cursorWaypoints[]`, `clicks[]`, `zooms[]` and `activity[]`. `<CapturedDemo capture={capture} edit={tightenCapture(capture)} />` draws the cursor, plays the clicks, directs the camera and speeds through waits. Give a click `"zoom": 1.4` to choose its zoom, `"zoom": false` to skip it, and a wait `"keep": true` when it is worth watching in real time (an answer streaming in).
+   - **Option B, existing recordings or screenshots:** copy them into `public/projects/<project>/<slug>/`, use `staticFile(...)` with `<OffthreadVideo>` or `<Img>`, and check size and length with `ffprobe`. Cut them with `createEdit([{ in, out, speed?, dissolve? }])` + `<EditedVideo>`, in source seconds, and time captions, camera and sounds with `edit.at(<source second>)`.
+   - **Sharpness:** the largest clean zoom is recording width ÷ on-screen frame width (2560 px shown at 1600 px = 1.6×). Ask for a 2x recording if a shot needs more, and never re-encode a recording before importing it.
+   - **MP4s never go to Git.** Delete them with `pnpm media:clean` once the user has the final files.
+
+---
+
+## Step 1b: Study References
+
+Before the storyboard, study 3 or 4 launch films that match the product, the announcement and the visual language. [Lowkey](https://lowkey.so/) is a good place to look: its pages break launch films into hook, demo, proof and CTA. If the user names a film, start there. Fill in the video's `REFERENCES.md`: the hook, the first product shot, cuts or continuous camera, music or voice, what to borrow, what to leave out.
+
+- Borrow structure, pacing, openings and shot language, then rebuild them with this product's real UI.
+- Never put third-party footage, logos or distinctive brand shots in the video.
+
+---
+
+## Step 1c: AI-Generated Footage (optional)
+
+Runway and Higgsfield can make short live-action or atmospheric clips. Use them for what a screen recording cannot show: a hook with a person or place, a texture, a transition.
+
+**Never generate the product.** Its interface, logo and text must be real, and models misspell text. Do not generate a real person's likeness.
+
+1. **See what is connected:** `studio_status`, or `pnpm launch accounts`. Accounts are optional and belong to the user. If none is connected, tell them about `pnpm launch setup`. Never ask for a key in the chat.
+2. **Show the price and wait for a yes.** `estimate_clip`, or `pnpm clip:generate` without `--approve-usd`, is free and generates nothing.
+3. **Generate** with `generate_clip`, or:
+   ```bash
+   pnpm clip:generate --video <project>/<slug> --name <clip> --prompt "..." [--image <first-frame.png>] [--seconds 5] [--aspect 16:9|9:16] --approve-usd <amount they agreed to>
+   ```
+   If it is interrupted, run the same command again: it collects the same clip and does not pay twice. A first frame exported from the composition keeps color and framing under control.
+4. **If the user signed in to a provider's own connector instead** (tools named `runway`, `higgsfield` or `elevenlabs`), generate there, then bring the clip in right away, because the links expire: `add_clip`, or `pnpm clip:add --from <url> --video <project>/<slug> --name <clip> --provider <name> --model <id> --prompt "..."`.
+
+Clips land in `public/projects/<project>/<slug>/generated/` with a `.meta.json` that says how they were made. Play them muted under the video's own sound. Tell the user when a video has realistic AI footage or an AI voice: Instagram, TikTok and YouTube ask for a label.
+
+---
+
+## Step 2: Write a Shot-List Storyboard First
+
+Read [SHOT_RECIPES.md](./SHOT_RECIPES.md) and show a short shot list **before writing code**. Wait for a quick yes unless the user told you to go straight to building. Name the references in one line above it.
+
+| Scene | Shot Recipe | Time / Beat Cue | Duration (30fps) | Visual | On-screen copy / caption | Transition |
+|---|---|---|---|---|---|---|
+| 1. Hook | Kinetic Hook Opener | 0.0–2.0s (`bar:1`) | 60f | ... | ... | `zoomBlur("in")` |
+| 2. Product | Click-Zoom Action Shot | 2.0–10.0s (`bar:2`–`bar:6`) | 240f | ... | ... | `whipPan("left")` |
+| ... | ... | ... | ... | ... | ... | ... |
+
+### Non-Negotiable Quality Rules
+- **Product on screen within 3 seconds** (`<= 90f` at 30fps), unless the user asked for a longer cinematic film.
+- **Target length:** 15–40 seconds (16:9 `1920x1080` @ 30fps by default; add the `1080x1920` cut with `--vertical` for Reels/Shorts/TikTok).
+- **720p legibility:** headlines `>= 64px`, captions `>= 26px`, strong contrast. Headlines `<= 7 words`, captions `<= 14 words`.
+- **Muted-first:** assume people watch without sound. Every key beat needs an on-screen callout or a `<CaptionTrack>` line.
+- **Frame 0 is the thumbnail:** feeds show it before playback. Start the first headline at a negative `delay` so it is already readable.
+- **Real UI copy only,** in the product's own language.
+- **Zero CSS animations:** never CSS `transition`, `@keyframes`, or Tailwind `animate-*`. All motion comes from `useCurrentFrame()`, `spring()`, `interpolate()`, `SPRINGS`, and `@remotion/transitions`.
+
+---
+
+## Step 3: Scaffold, Beat-Sync & Build
+
+1. Scaffold and register the video:
+   ```bash
+   pnpm new:video <project> <slug> <seconds> [--vertical]
+   ```
+   Both formats share one component. Read layout from `useFormat()`: `pick(horizontal, vertical)` for sizes, `safe` for the area Reels/Shorts/TikTok don't cover with their own UI.
+2. **Sound first (lock the rhythm before the scene lengths).** The `audio:tts`, `audio:music` and `audio:sfx` commands need the user's ElevenLabs account. Without it, use the user's own track, or the starter sounds alone. Never print a key.
+   - **Music and its beats:**
+     ```bash
+     pnpm audio:music --out public/projects/<project>/<slug>/bg.mp3 --prompt "..." --seconds <N>
+     pnpm audio:beats public/projects/<project>/<slug>/bg.mp3 [--bpm <known tempo>]
+     ```
+     `audio:beats` works on any track. It writes `bg.timing.json` (`bpm`, `bars`, `beats`, `hits`, `drops`, and `cues` like `bar:2`, `hit:4`, `drop:1`). Lock scene cuts and camera moves with `cueFrame(timing, "bar:2")` / `snapToBeat()`, and subtle glow with `useBeatPulse(timing)`.
+   - **Fit the song to the video** instead of fading it out: `const music = fitMusic(timing, { endingSec, landAt: OUTRO_AT })` skips whole phrases on a bar line so the song's last hit lands on the outro. `endingSec` is the song time of that last hit. Take scene starts from `music.bars` and play it with `<AudioBed src fit={music} />`.
+   - **Narration with word timings,** after the user agrees on the script:
+     ```bash
+     pnpm audio:tts --out public/projects/<project>/<slug>/vo-01.mp3 --text "<line>" [--voice <id>]
+     ```
+     It writes `vo-01.mp3` and `vo-01.captions.json` (`durationSec` + `words[]`). Play it with `<NarrationTrack />` and show captions with `<SyncedCaptions words={...} />`.
+   - **UI sounds:** `<SfxTrack cues={[cue("click")(f), ...thinKeys(typed).map(cue("key")), cue("chime")(g)]} musicDb={music.levelDb} />`. The palette (`click`, `key`, `pop`, `chime`, `whoosh`) is already leveled, rotates its takes, and follows the music's loudness. `<CapturedDemo>` plays its own clicks. Use `<SfxCue>` only for a one-off file.
+   - **Credits:** the same request again is free (cached). Pass `--force` only when the user asks for a new take.
+3. **Build the scenes** with the kit:
+   - `<Stage brand={brand} grid glow grain vignette pulse={beatPulse}>`
+   - `<DeviceFrame brand={brand} url={...} tilt sheen>`
+   - `<CameraRig stops={[...]} motionBlur>` (pan, zoom, 2.5D tilt)
+   - `<CapturedDemo brand={brand} capture={captureJson} edit={tightenCapture(captureJson)} />`
+   - `<Spotlight brand={brand} stops={[{ at, x, y, width, height }, ...]} to={...} />` inside the `CameraRig` (dims the UI around one region and travels between regions)
+   - `<CaptionTrack brand={brand} beats={[{ text, from }, ...]} />` (one line at a time, never overlapping)
+   - `<CalloutPath brand={brand} d="..." delay={...} />` (animated callout lines)
+   - Transitions: `zoomBlur()`, `whipPan()`, `blurDissolve()` inside `TransitionSeries`, not a plain `fade()` every time
+4. Run `pnpm typecheck`.
+
+---
+
+## Step 4: Review & Iterate
+
+1. **Review before saying it is done:**
+   ```bash
+   pnpm audit:video <CompositionId>            # and <CompositionId>Vertical when it exists
+   pnpm audit:video <CompositionId> --frames 300-450   # re-check one part after a fix
+   ```
+   Fix the measured problems it prints, then open every `sheet-N.png` and `motion-fN.png` it lists and inspect them with the 5 lenses of [CRITIC_RUBRIC.md](./CRITIC_RUBRIC.md). Fix every blocker and review again. For one full-size frame: `pnpm still src/index.ts <CompositionId> out/f30.png --frame=30`.
+2. **Edit together:** offer `pnpm studio`, so the user can scrub the timeline in the browser while asking for changes in plain words (*"hold 1s longer on the zoom"*).
+
+---
+
+## Step 5: Export
+
+When the user approves:
+
+```bash
+pnpm export <CompositionId> out/<project> <posterFrame>
+```
+
+- `<id>.mp4`: full-size master (X, YouTube, LinkedIn; Reels/Shorts for the vertical cut), BT.709 so brand colors are exact, sound mastered to -17 LUFS. `scripts/mastering.json` holds per-video exceptions.
+- `<id>-changelog.mp4`: light, muted, 1280 px on the long side, for an inline `<video autoPlay muted loop playsInline>`.
+- `<id>-poster.png`: for `<video poster="...">`.
+
+If the user wants the changelog files in their app (e.g. `public/changelog/`), copy them there and report paths and sizes. Once the user has everything, run `pnpm media:clean`. It deletes the MP4s in `public/projects/` and `out/` for **every** video in the studio, so check first that nothing else is waiting there. Clips in `generated/` are kept, because they cost money.

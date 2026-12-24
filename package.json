@@ -1,0 +1,63 @@
+{
+  "name": "launch-studio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Make product launch and changelog videos with your AI agent. Built on Remotion.",
+  "bin": {
+    "launch-studio": "bin/launch-studio.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "launch": "node bin/launch-studio.mjs",
+    "studio": "remotion studio",
+    "dev": "remotion studio",
+    "render": "remotion render",
+    "still": "remotion still",
+    "audit:video": "node scripts/audit.mjs",
+    "export": "node scripts/export-variants.mjs",
+    "audio:voices": "node scripts/elevenlabs/cli.mjs voices",
+    "audio:tts": "node scripts/elevenlabs/cli.mjs tts",
+    "audio:sfx": "node scripts/elevenlabs/cli.mjs sfx",
+    "audio:sfx-pack": "node scripts/elevenlabs/cli.mjs sfx-pack",
+    "audio:music": "node scripts/elevenlabs/cli.mjs music",
+    "audio:beats": "node scripts/audio/beats.mjs",
+    "capture:demo": "node scripts/capture/cli.mjs",
+    "clip:models": "node scripts/clips/models.mjs",
+    "clip:generate": "node scripts/clips/generate.mjs",
+    "clip:add": "node scripts/clips/add.mjs",
+    "new:video": "node scripts/new-video.mjs",
+    "new:brand": "node scripts/new-brand.mjs",
+    "media:clean": "node scripts/clean-media.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.mjs",
+    "upgrade:remotion": "remotion upgrade"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "@remotion/cli": "4.0.550",
+    "@remotion/google-fonts": "4.0.550",
+    "@remotion/media-utils": "4.0.550",
+    "@remotion/motion-blur": "4.0.550",
+    "@remotion/noise": "4.0.550",
+    "@remotion/paths": "4.0.550",
+    "@remotion/tailwind-v4": "4.0.550",
+    "@remotion/transitions": "4.0.550",
+    "clsx": "^2.1.1",
+    "lucide-react": "^0.511.0",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "remotion": "4.0.550",
+    "tailwind-merge": "^3.3.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "19.1.0",
+    "@types/web": "^0.0.166",
+    "playwright-core": "^1.66.0",
+    "tailwindcss": "^4.1.0",
+    "typescript": "^5.8.0"
+  }
+}

@@ -1,0 +1,12 @@
+node_modules/
+out/
+.DS_Store
+*.log
+.remotion/
+.env
+.env.local
+# Jobs, spending log and other local state.
+.launch-studio/
+# Screen recordings and rendered videos stay local and temporary. Never commit MP4s.
+*.mp4
+public/scratch/

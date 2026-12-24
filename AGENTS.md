@@ -1,0 +1,54 @@
+# Launch Studio: guide for AI agents
+
+A [Remotion 4](https://www.remotion.dev) studio for product launch and changelog videos. One folder holds the videos of every product its owner works on.
+
+**Asked to make a video?** Follow [skills/launch-video/SKILL.md](./skills/launch-video/SKILL.md). **Asked to install or connect the studio?** Run `pnpm install`, then `pnpm launch doctor`, and use the README.
+
+## Layout
+
+- `src/kit/`: motion, camera, beat-sync and audio primitives. `src/projects/_example/StarterLaunch.tsx` uses most of them in one finished video, in 16:9 and 9:16. Read it first.
+- `src/components/remocn/`: installed `@remocn` blocks. Add more with `pnpm dlx shadcn@latest add @remocn/<component>`.
+- `src/brands/<project>.ts`: `BrandTokens` per product (colors, fonts, mode, logo). Never hardcode a color a token already has.
+- `src/projects/<project>/<slug>/`: one self-contained folder per video.
+- `src/registry.ts`: the list of videos. `pnpm new:video` adds to it.
+- `public/brands/<project>/`: logos. `public/projects/<project>/<slug>/`: recordings, screenshots and sound of one video.
+- `bin/launch-studio.mjs`: every command behind `pnpm launch`. `scripts/mcp/`: the MCP server. `scripts/providers/`: Runway and Higgsfield. `scripts/setup/`: accounts and agents.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `pnpm launch setup` / `doctor` / `accounts` / `connect` | Accounts and agents. Setup needs a person at the terminal |
+| `pnpm studio` | Preview in the browser |
+| `pnpm new:brand <project> "<Name>" [#hex] [light\|dark]` | New brand preset |
+| `pnpm new:video <project> <slug> [seconds] [--vertical]` | Scaffold and register a video. `--vertical` also registers `<Id>Vertical` (1080×1920) |
+| `pnpm typecheck` | TypeScript check |
+| `pnpm audit:video <Id> [--frames a-b]` | Contact sheets, strips of the busiest moments, and measured problems |
+| `pnpm export <Id> [outDir] [posterFrame]` | Master MP4 (BT.709, -17 LUFS), muted changelog MP4, poster PNG |
+| `pnpm media:clean` | Deletes temporary MP4s of **every** video. Keeps `generated/` |
+| `pnpm capture:demo --script <file.json> --out <file.mp4>` | Records a web app at 2x with cursor, clicks and zoom cues (`--init` makes a template) |
+| `pnpm audio:voices` / `audio:tts` / `audio:music` / `audio:sfx` | ElevenLabs. The same request again is free |
+| `pnpm audio:beats <file.mp3> [--bpm N]` | Beat map of any song, for `cueFrame()` and `fitMusic()` |
+| `pnpm clip:models` / `clip:generate` / `clip:add` | AI clips. `clip:generate` only prints the price until `--approve-usd` is given |
+| `pnpm test` | Tests, against local stand-ins. Costs nothing |
+
+## Accounts and money
+
+- Keys are typed by their owner in `pnpm launch setup`. Never ask for a key in the chat, print one, or open `.env`.
+- Show the price of a clip and get a yes before generating it. The limits in `studio.config.json` belong to the owner; don't raise them on your own.
+- An interrupted clip is collected by running the same command again. Don't start a new one.
+
+## Rules for videos
+
+1. **Product on screen within 3 seconds** (90 frames at 30fps).
+2. **Real UI copy only.** Read the product's code before writing labels or headlines.
+3. **Readable at 720p.** Headlines at least 64px, captions at least 26px, strong contrast.
+4. **Works without sound.** Every key beat has a caption or an on-screen callout.
+5. **Look before finishing.** Run `pnpm audit:video <Id>` (and `<Id>Vertical`), open every picture it lists, and judge them with `skills/launch-video/CRITIC_RUBRIC.md`.
+6. **Motion comes from the frame number.** Use `SPRINGS`, `<CameraRig>` and the kit's transitions; see `skills/launch-video/SHOT_RECIPES.md`. Never CSS `transition` or `animate-*`.
+7. **Study first.** Write `REFERENCES.md` with 3 or 4 matching films, from the owner or from [Lowkey](https://lowkey.so/). Borrow structure and pacing, never footage.
+8. **Frame 0 is the thumbnail.** Give the first headline a negative `delay` so it is already readable.
+9. **Time by source, not by frame.** Cut recordings with `createEdit()` or `tightenCapture()` and place things with `edit.at(<source second>)`.
+10. **Never zoom past the recording.** The sharp limit is recording width ÷ on-screen frame width. Don't re-encode recordings.
+11. **Never commit `*.mp4`.** Delete recordings with `pnpm media:clean` when the owner has the final files.
+12. **AI clips never show the product,** its interface, logo or text. Mention that social networks ask for a label on realistic AI footage and voices.

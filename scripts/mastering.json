@@ -1,0 +1,9 @@
+{
+  "_doc": "Audio mastering applied by `pnpm export`: the audio is rendered to WAV, brought to `lufs` integrated loudness with a linear gain, and peaks over `ceiling` dBFS are caught by a lookahead limiter (attack ms = lookahead, release ms). `_default` applies to every composition with sound; add an entry only to deviate from it.",
+  "_default": {
+    "lufs": -17,
+    "ceiling": -1.5,
+    "attack": 2,
+    "release": 40
+  }
+}
