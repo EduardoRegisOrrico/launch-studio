@@ -18,7 +18,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolveClipProvider } from "../lib/accounts.mjs";
-import { checkSpend, dollars, recordSpend, spendCeiling } from "../lib/spend.mjs";
+import { dollars, reserveSpend, settleSpend, spendCeiling } from "../lib/spend.mjs";
 import { StudioError, parseArgs, readConfig, relative, runMain } from "../lib/studio.mjs";
 import { IMAGE_TYPES, sleep } from "../providers/http.mjs";
 import { assertFree, clipPaths, importClip } from "./library.mjs";
@@ -65,9 +65,10 @@ export function normalizeRequest(input) {
 
 const fingerprint = (account, request) => createHash("sha256").update(JSON.stringify([account.id, request])).digest("hex").slice(0, 16);
 
+/** The price, without sending the person's picture anywhere. */
 export async function estimateClip(input) {
   const { account, request } = normalizeRequest(input);
-  const { usd } = await account.prepare(request);
+  const { usd } = await account.prepare(request, { upload: false });
   return { provider: account.id, model: request.model, seconds: request.seconds, aspect: request.aspect, usd };
 }
 
@@ -90,8 +91,9 @@ export async function generateClip(input, { log = console.log } = {}) {
   if (!job) {
     assertFree(paths, force);
     const prepared = await account.prepare(request);
-    checkSpend({ usd: prepared.usd, approvedUsd: input.approvedUsd });
-    job = { hash, provider: account.id, ...prepared, idempotencyKey: randomUUID(), startedAt: new Date().toISOString() };
+    const id = randomUUID();
+    reserveSpend({ id, provider: account.id, model: request.model, video: input.video, usd: prepared.usd, approvedUsd: input.approvedUsd });
+    job = { hash, provider: account.id, ...prepared, idempotencyKey: id, startedAt: new Date().toISOString() };
     save(job);
   } else if (!job.id && !account.safeToResubmit) {
     throw new StudioError(
@@ -102,18 +104,35 @@ export async function generateClip(input, { log = console.log } = {}) {
   }
 
   if (!job.id) {
+    const expected = job.usd;
+    const allowed = spendCeiling(input.approvedUsd ?? expected, job.idempotencyKey);
     let sent;
     try {
-      sent = await account.submit(job, { image: request.image, maxUsd: spendCeiling(input.approvedUsd ?? job.usd), idempotencyKey: job.idempotencyKey });
+      sent = await account.submit(job, { image: request.image, idempotencyKey: job.idempotencyKey });
     } catch (error) {
-      // A clear "no" means nothing was made. Silence, or a server error, means we cannot know.
+      // A clear "no" means nothing was made. Silence, or a server error, means we cannot know,
+      // so the money stays set aside.
       const refused = error instanceof StudioError && !error.unreachable && !(error.status >= 500);
-      if (refused) fs.rmSync(paths.pending, { force: true });
+      if (refused) {
+        settleSpend(job.idempotencyKey, 0);
+        fs.rmSync(paths.pending, { force: true });
+      }
       throw error;
     }
     job = { ...job, ...sent };
     save(job);
-    recordSpend({ provider: account.id, model: request.model, video: input.video, usd: job.usd });
+    settleSpend(job.idempotencyKey, job.usd);
+    if (job.usd > expected + 1e-9 && job.usd > allowed + 1e-9) {
+      // The amount stays in today's total either way: a clip that had already started is not refunded.
+      const price = `${account.name} priced this clip at ${dollars(job.usd)}, more than the ${dollars(allowed)} allowed`;
+      try {
+        await account.cancel(job);
+      } catch (error) {
+        throw new StudioError(`${price}, and it could not be cancelled (${error.message}). It is probably being made and charged. Run the same command again to collect it.`);
+      }
+      fs.rmSync(paths.pending, { force: true });
+      throw new StudioError(`${price}, so it was cancelled right away. Check your ${account.name} balance: a clip that had already started is not refunded, so it still counts toward today's limit.`);
+    }
     log(`${account.name} accepted the clip (${request.model}, ${request.seconds}s, up to ${dollars(job.usd)}).`);
   }
 
@@ -132,17 +151,20 @@ export async function generateClip(input, { log = console.log } = {}) {
     }
     if (result.state === "done") {
       const cost = result.usd ?? job.usd;
+      settleSpend(job.idempotencyKey, cost);
       const report = await importClip({
         from: result.url,
         video: input.video,
         name: input.name,
         origin: { provider: account.id, model: request.model, prompt: request.prompt, usd: cost, requestId: job.id },
         force: true,
+        fromProvider: true,
       });
       fs.rmSync(paths.pending, { force: true });
       return `${report}\nCost: ${dollars(cost)}`;
     }
     if (result.state === "failed") {
+      if (result.usd !== undefined) settleSpend(job.idempotencyKey, result.usd);
       fs.rmSync(paths.pending, { force: true });
       const charge = result.usd === undefined ? "Check your account for the charge" : result.usd > 0 ? `Charged ${dollars(result.usd)}` : "Not charged";
       throw new StudioError(`${account.name} could not make the clip: ${result.reason}. ${charge}.`);

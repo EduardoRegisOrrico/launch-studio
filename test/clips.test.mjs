@@ -3,18 +3,21 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { after, before, beforeEach, test } from "node:test";
+import { isPublicAddress } from "../scripts/clips/download.mjs";
+import { spentToday } from "../scripts/lib/spend.mjs";
 import { fakeService, makeStudio } from "./helpers.mjs";
 
 let studio, runway, higgsfield, mp4, png, script, env;
 const CLIP = ["clip", "--video", "acme/launch", "--name", "wave", "--prompt", "A calm wave"];
 const generated = (file) => studio.at("public/projects/acme/launch/generated", file);
+const counted = () => spentToday(studio.root);
 const reset = () => {
   fs.rmSync(studio.at("public/projects/acme/launch/generated"), { recursive: true, force: true });
   fs.rmSync(studio.at(".launch-studio"), { recursive: true, force: true });
   fs.rmSync(studio.at("studio.config.json"), { force: true });
   runway.requests.length = 0;
   higgsfield.requests.length = 0;
-  Object.assign(script, { price: 12, charged: undefined, submit: null, polls: [], idempotent: new Map() });
+  Object.assign(script, { price: 12, charged: undefined, cancel: undefined, submit: null, polls: [], idempotent: new Map() });
 };
 
 before(async () => {
@@ -42,7 +45,7 @@ before(async () => {
     "POST /v1/text_to_video": () => script.submit?.() ?? [200, { id: "task-1", estimatedCost: { credits: script.charged ?? 60 } }],
     "POST /v1/image_to_video": () => [200, { id: "task-1", estimatedCost: { credits: 60 } }],
     "GET /v1/tasks/task-1": () => script.polls.shift() ?? [200, { status: "SUCCEEDED", output: [`${runway.url}/result.mp4`], cost: { credits: 60 } }],
-    "DELETE /v1/tasks/task-1": () => [204],
+    "DELETE /v1/tasks/task-1": () => script.cancel ?? [204],
     "GET /result.mp4": () => [200, mp4],
   });
   higgsfield = await fakeService({
@@ -93,7 +96,7 @@ test("generates on Runway in the model's own size, muted, and records it", async
   assert.equal(meta.provider, "runway");
   assert.equal(meta.usd, 0.6);
   assert.deepEqual(fs.readdirSync(generated("")).sort(), ["wave.meta.json", "wave.mp4"]);
-  assert.equal(JSON.parse(studio.read(".launch-studio/spend.jsonl")).usd, 0.6);
+  assert.equal(counted(), 0.6);
 });
 
 test("sends a local image to each provider, and never leaks the key to storage", async () => {
@@ -132,6 +135,56 @@ test("the limits also apply to Runway's own price, whatever was approved", async
   assert.equal(code, 1);
   assert.match(output, /\$5\.00, more than the \$2\.00 allowed/);
   assert.equal(runway.count("DELETE", "/v1/tasks/task-1"), 1);
+});
+
+test("a clip that could not be cancelled is counted, and can be collected", async () => {
+  script.charged = 300;
+  script.cancel = [500, { error: "busy" }];
+  const { code, output } = await onRunway("--approve-usd", "1");
+  assert.equal(code, 1);
+  assert.match(output, /\$3\.00[\s\S]*could not be cancelled/);
+  assert.equal(counted(), 3);
+  script.polls = [[200, { status: "SUCCEEDED", output: [`${runway.url}/result.mp4`], cost: { credits: 300 } }]];
+  const again = await onRunway();
+  assert.equal(again.code, 0, again.output);
+  assert.equal(runway.count("POST", "/v1/text_to_video"), 1);
+  assert.equal(counted(), 3);
+});
+
+test("clips started together share one daily limit", async () => {
+  fs.writeFileSync(studio.at("studio.config.json"), JSON.stringify({ clips: { maxUsdPerDay: 1.4 } }));
+  const start = (name) => studio.run(["clip", "--video", "acme/launch", "--name", name, "--prompt", "x", "--provider", "runway", "--approve-usd", "1"], { env });
+  const results = await Promise.all(["one", "two", "three"].map(start));
+  assert.equal(results.filter(({ code }) => code === 0).length, 1, results.map(({ output }) => output).join("\n"));
+  assert.equal(runway.count("POST", "/v1/text_to_video"), 1);
+});
+
+test("a refused order is not counted, a lost answer is", async () => {
+  script.submit = () => [400, { error: "no" }];
+  await onRunway("--approve-usd", "1");
+  assert.equal(counted(), 0);
+  script.submit = () => "hang up";
+  await onRunway("--approve-usd", "1");
+  assert.equal(counted(), 0.85);
+});
+
+test("asking for a price does not send the picture", async () => {
+  const { code, output } = await onHiggsfield("--image", png);
+  assert.equal(code, 0, output);
+  assert.equal(higgsfield.count("POST", "/files/generate-upload-url"), 0);
+  assert.equal(higgsfield.count("PUT", "/bucket"), 0);
+});
+
+test("a link to this computer or its network is refused", async () => {
+  const add = (from) => studio.run(["clip-add", "--from", from, "--video", "acme/launch", "--name", "link", "--provider", "p", "--model", "m", "--prompt", "p"]);
+  const answers = await Promise.all([`${runway.url}/result.mp4`, "https://127.0.0.1/a.mp4", "https://[::1]/a.mp4", "https://localhost/a.mp4", "https://169.254.169.254/latest"].map(add));
+  assert.match(answers[0].output, /must start with https/);
+  for (const { code, output } of answers.slice(1)) {
+    assert.equal(code, 1);
+    assert.match(output, /on this computer or its network/);
+  }
+  for (const address of ["8.8.8.8", "2606:4700::1111"]) assert.ok(isPublicAddress(address), address);
+  for (const address of ["10.1.2.3", "172.20.0.1", "192.168.0.9", "100.64.0.1", "::ffff:127.0.0.1", "fd00::1", "fe80::1", "64:ff9b::7f00:1"]) assert.ok(!isPublicAddress(address), address);
 });
 
 test("extra parameters cannot change what was priced", async () => {

@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -62,6 +65,12 @@ test("refuses unknown videos, escapes and unapproved clips", async () => {
   const clip = { prompt: "a wave", video: "nobody/nothing", name: "wave", approvedUsd: 1 };
   assert.match((await call("generate_clip", clip)).text, /No video called nobody\/nothing/);
   assert.equal((await call("generate_clip", { ...clip, approvedUsd: 0 })).error, true);
+  const outside = path.join(os.tmpdir(), `launch-studio-private-${process.pid}.png`);
+  fs.writeFileSync(outside, "a private picture");
+  for (const name of ["estimate_clip", "generate_clip"]) {
+    assert.match((await call(name, { ...clip, image: outside })).text, /Copy it there first/);
+  }
+  fs.rmSync(outside);
   assert.match((await call("job_status", { job: "../../x" })).text, /No job called/);
 });
 

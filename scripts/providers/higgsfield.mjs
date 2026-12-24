@@ -21,6 +21,9 @@ export function endpointFor({ model, image }) {
   return /-to-video|\/video-|reference$|last-frame$/.test(model) ? model : `${model}/${image ? "image" : "text"}-to-video`;
 }
 
+/** Stands for the person's picture when only the price is asked. The address Higgsfield's own docs use. */
+const STAND_IN_IMAGE = "https://example.com/first-frame.jpg";
+
 /** Models name their sound switch differently. Clips play muted under the studio's own audio. */
 export function soundParams(model, sound) {
   if (/^kling-video\/v(2\.6|3\.0)\//.test(model)) return { sound: sound ? "on" : "off" };
@@ -53,10 +56,11 @@ export const higgsfield = {
     throw new StudioError("Higgsfield has no model list in its API. Browse https://docs.higgsfield.ai/docs/models and pass the endpoint id, for example alibaba/happy-wan or bytedance/seedance-2.5.");
   },
 
-  /** Asks Higgsfield for the price, which also validates the request. Free. */
-  async prepare(request) {
+  /** Asks Higgsfield for the price, which also validates the request. Free. With upload: false, a local picture stays on this computer. */
+  async prepare(request, { upload = true } = {}) {
     const endpoint = endpointFor(request);
-    const image = request.image && (/^https:\/\//.test(request.image) ? request.image : await uploadImage(request.image));
+    const isLink = /^https:\/\//.test(request.image);
+    const image = request.image && (isLink ? request.image : upload ? await uploadImage(request.image) : STAND_IN_IMAGE);
     const body = {
       prompt: request.prompt,
       duration: request.seconds,

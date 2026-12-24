@@ -124,7 +124,7 @@ export const runway = {
     return { endpoint: route, body, usd: credits * USD_PER_CREDIT };
   },
 
-  async submit({ endpoint, body }, { image, maxUsd }) {
+  async submit({ endpoint, body }, { image }) {
     let promptImage = image;
     if (image && !/^https:\/\//.test(image)) {
       promptImage = await uploadImage(image).catch((error) => {
@@ -133,12 +133,13 @@ export const runway = {
       });
     }
     const task = await call(endpoint, { method: "POST", body: { ...body, ...(promptImage ? { promptImage } : {}) } });
-    const usd = task.estimatedCost.credits * USD_PER_CREDIT;
-    if (usd > maxUsd + 1e-9) {
-      await call(`/v1/tasks/${task.id}`, { method: "DELETE" }).catch(() => {});
-      throw new StudioError(`Runway priced this clip at $${usd.toFixed(2)}, more than the $${maxUsd.toFixed(2)} allowed, so it was cancelled right away. Check your Runway balance: a clip that had already started is not refunded.`);
-    }
-    return { id: task.id, usd };
+    // Without its own price, the one already set aside stands.
+    const credits = task.estimatedCost?.credits;
+    return { id: task.id, ...(credits >= 0 ? { usd: credits * USD_PER_CREDIT } : {}) };
+  },
+
+  async cancel({ id }) {
+    await call(`/v1/tasks/${id}`, { method: "DELETE" });
   },
 
   async poll({ id }) {

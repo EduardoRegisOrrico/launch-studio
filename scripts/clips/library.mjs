@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { SLUG, StudioError, findVideo, relative } from "../lib/studio.mjs";
+import { download } from "./download.mjs";
 
 /** Where a clip lives: public/projects/<project>/<slug>/generated/<name>.mp4 */
 export function clipPaths(video, name) {
@@ -51,14 +52,17 @@ function inspect(file) {
 /**
  * Brings a clip into the video's folder: downloads it once (provider links expire), checks that
  * it is a video, and writes down how it was made. Returns what to tell the person.
+ * fromProvider is for the link a provider's API just returned. Any other link is checked first.
  */
-export async function importClip({ from, video, name, origin, force = false }) {
+export async function importClip({ from, video, name, origin, force = false, fromProvider = false }) {
   const paths = clipPaths(video, name);
   assertFree(paths, force);
   fs.mkdirSync(paths.dir, { recursive: true });
   const temp = `${paths.file}.part`;
   try {
-    if (/^https?:\/\//.test(from)) {
+    if (/^https?:\/\//i.test(from) && !fromProvider) {
+      await download(from, temp);
+    } else if (fromProvider) {
       const res = await fetch(from).catch((error) => {
         throw new StudioError(`Download failed: ${error.cause?.message ?? error.message}`);
       });

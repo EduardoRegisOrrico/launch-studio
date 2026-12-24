@@ -82,6 +82,15 @@ async function picture(file) {
   return { type: "image", data: stdout.toString("base64"), mimeType: "image/jpeg" };
 }
 
+/** The real path of a picture in the studio's own folders. An agent cannot reach the person's other pictures. */
+function studioPicture(asked) {
+  const file = path.resolve(ROOT, asked);
+  if (!/\.(png|jpe?g|webp)$/i.test(file) || !fs.existsSync(file)) throw new StudioError(`No picture at ${asked}.`);
+  const real = fs.realpathSync(file);
+  if (!["out", "public", "src"].some((dir) => real.startsWith(path.join(fs.realpathSync(ROOT), dir) + path.sep))) throw new StudioError("Only pictures in the studio's out/, public/ or src/ can be used. Copy it there first.");
+  return real;
+}
+
 const slug = z.string().regex(/^[a-z0-9][a-z0-9-]*$/, "lowercase letters, numbers and hyphens");
 const video = z.string().describe("The video, as project/slug. Example: my-app/summer-launch");
 const videoId = z.string().describe("The composition id from studio_status. Example: MyApp-SummerLaunch");
@@ -234,20 +243,14 @@ tool(
     input: { path: z.string().describe("Path inside the studio folder") },
     readOnly: true,
   },
-  async ({ path: asked }) => {
-    const file = path.resolve(ROOT, asked);
-    if (!/\.(png|jpe?g|webp)$/i.test(file) || !fs.existsSync(file)) throw new StudioError(`No picture at ${asked}.`);
-    const real = fs.realpathSync(file);
-    if (!["out", "public", "src"].some((dir) => real.startsWith(path.join(fs.realpathSync(ROOT), dir) + path.sep))) throw new StudioError("Only pictures in out/, public/ or src/ can be opened.");
-    return [await picture(real)];
-  },
+  async ({ path: asked }) => [await picture(studioPicture(asked))],
 );
 
 // ---------------------------------------------------------------- Clips
 
 const clipRequest = {
   prompt: z.string().min(1).describe("What happens in the shot, how the camera moves, the light. No text or logos: those are added in the scene."),
-  image: z.string().optional().describe("Start from this picture: an absolute path or an https link"),
+  image: z.string().optional().describe("Start from this picture: a path inside the studio folder, or an https link. generate_clip sends the file to the provider"),
   seconds: z.number().min(1).max(60).default(5),
   aspect: z.enum(["16:9", "9:16", "1:1"]).default("16:9"),
   provider: z.enum(["runway", "higgsfield"]).optional().describe("Leave out to use the person's default"),
@@ -256,6 +259,9 @@ const clipRequest = {
   params: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional().describe("Extra fields for this model, sent as they are"),
 };
 
+/** A local picture must be one of the studio's, because it goes to the provider. */
+const withStudioImage = (input) => (input.image && !/^https:\/\//.test(input.image) ? { ...input, image: studioPicture(input.image) } : input);
+
 tool(
   "list_clip_models",
   { title: "List clip models", description: "The video models the person's account can use, with prices.", input: { provider: z.enum(["runway", "higgsfield"]).optional() }, readOnly: true },
@@ -263,7 +269,7 @@ tool(
 );
 
 tool("estimate_clip", { title: "Price a clip", description: "The most a clip would cost. Generates nothing and is free. Tell the person this price before generate_clip.", input: clipRequest, readOnly: true }, async (input) => {
-  const { provider, model, seconds, aspect, usd } = await estimateClip(input);
+  const { provider, model, seconds, aspect, usd } = await estimateClip(withStudioImage(input));
   const { maxUsdPerClip, maxUsdPerDay } = readConfig().clips;
   return `${provider} ${model}, ${seconds}s, ${aspect}: up to ${dollars(usd)}.\nLimits set by the person: ${dollars(maxUsdPerClip)} per clip, ${dollars(maxUsdPerDay)} per day (${dollars(spentToday())} used today).`;
 });
@@ -278,7 +284,7 @@ tool(
   },
   async ({ video: target, name, approvedUsd, ...input }) => {
     // Refuse what can be refused now, so the agent does not have to read it from a job's log.
-    const { request, account } = normalizeRequest(input);
+    const { request, account } = normalizeRequest(withStudioImage(input));
     const paths = clipPaths(target, name);
     if (!fs.existsSync(paths.pending)) {
       if (fs.existsSync(paths.file)) throw new StudioError(`There is already a clip called "${name}". Pick another name.`);
