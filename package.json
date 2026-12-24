@@ -37,6 +37,7 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.3",
     "@remotion/cli": "4.0.550",
+    "@remotion/fonts": "4.0.550",
     "@remotion/google-fonts": "4.0.550",
     "@remotion/media-utils": "4.0.550",
     "@remotion/motion-blur": "4.0.550",

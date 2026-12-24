@@ -23,7 +23,7 @@ loadStudioEnv();
 const runProgram = promisify(execFile);
 
 const GUIDES = {
-  workflow: { file: "skills/launch-video/SKILL.md", about: "every step from reading the product to the final files" },
+  workflow: { file: "skills/launch-video/SKILL.md", about: "every step, from reading the project's files and design to the final files" },
   shots: { file: "skills/launch-video/SHOT_RECIPES.md", about: "shot recipes to storyboard with" },
   review: { file: "skills/launch-video/CRITIC_RUBRIC.md", about: "the checklist before a video is done" },
   kit: { file: "src/kit/index.ts", about: "the components scenes are built from" },
@@ -33,7 +33,7 @@ const GUIDES = {
 const server = new McpServer(
   { name: "launch-studio", version: VERSION },
   {
-    instructions: `Launch Studio makes product launch and changelog videos in code (Remotion). The studio folder is ${ROOT}. Scenes are React files there, which you edit with your own file tools. Read workflow_guide first. Rendering is free. Clips, narration, music and sound effects spend the person's money or credits: for a clip, show the price from estimate_clip and get their yes before generate_clip.`,
+    instructions: `Launch Studio makes product launch and changelog videos in code (Remotion). The studio folder is ${ROOT}. Scenes are React files there, which you edit with your own file tools. The studio is only the tool: each video is for another project, in another folder. Read workflow_guide first. Then find that project (the folder you are working in, or ask for its path), read its design guide, theme, fonts, logo, components and real copy, and make the video in that design. Never use the studio's own look or colors you made up. Rendering is free. Clips, narration, music and sound effects spend the person's money or credits: for a clip, show the price from estimate_clip and get their yes before generate_clip.`,
   },
 );
 
@@ -126,10 +126,16 @@ tool(
   "create_brand",
   {
     title: "Create a brand",
-    description: "Creates src/brands/<slug>.ts with colors and fonts. Then edit that file with the product's real colors, and put its logo in public/brands/<slug>/.",
-    input: { slug, name: z.string().min(1), primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/), mode: z.enum(["light", "dark"]).default("light") },
+    description: "Creates src/brands/<slug>.ts for the project the video is for. Read that project's design files first: theme, CSS variables, fonts, logo. Only primaryColor is real in the new file, so then replace every other color and the fonts with the project's, and put its logo in public/brands/<slug>/.",
+    input: {
+      slug,
+      name: z.string().min(1),
+      primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).describe("From the project's files, not a guess"),
+      mode: z.enum(["light", "dark"]).default("light").describe("The theme the product opens in"),
+      designFiles: z.array(z.string().trim().min(1)).min(1).describe("The files you read the design from, relative to the project. Example: app/globals.css. If there is no code, the site or brand files the person gave you"),
+    },
   },
-  ({ slug: id, name, primaryColor, mode }) => script("new-brand.mjs", [id, name, primaryColor, mode]),
+  ({ slug: id, name, primaryColor, mode, designFiles }) => script("new-brand.mjs", [id, name, primaryColor, mode, "--from", designFiles.join(",")]),
 );
 
 tool(
@@ -350,7 +356,7 @@ server.registerPrompt(
   "launch-video",
   { title: "Make a launch video", description: "Start a launch or changelog video", argsSchema: { about: z.string().describe("The product or feature, and where the video will be posted") } },
   ({ about }) => ({
-    messages: [{ role: "user", content: text(`Make a launch video with Launch Studio about: ${about}\n\nCall studio_status and workflow_guide (topic "workflow") first, then follow that workflow. Show me the storyboard before you build it, and the price before anything that costs money.`) }],
+    messages: [{ role: "user", content: text(`Make a launch video with Launch Studio about: ${about}\n\nCall studio_status and workflow_guide (topic "workflow") first, then follow that workflow. Before the storyboard, read the files of the project this is for, tell me what design you found and in which files, and use that design. If you don't know where the project is, ask me. Show me the storyboard before you build it, and the price before anything that costs money.`) }],
   }),
 );
 

@@ -276,6 +276,6 @@ console.log(`References:       ${referencesFile}`);
 console.log(`Composition ID:   ${compositionId}${vertical ? ` and ${compositionId}Vertical` : ""}`);
 if (!hasBrand) {
   console.log(
-    `Tip: no brand preset found for "${project}". Run: pnpm new:brand ${project} "${projectPascal}"`,
+    `Tip: no brand preset found for "${project}". Read the project's design files, then run: pnpm new:brand ${project} "${projectPascal}" "<#hex>" <light|dark> --from <files>`,
   );
 }

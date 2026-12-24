@@ -1,11 +1,16 @@
 ---
 name: launch-video
-description: Create, edit, visually audit, and export polished product launch & changelog videos (Linear / Notion style) for any project, using the Launch Studio (Remotion) folder on this computer. Use when the user asks to make a launch video, feature announcement video, changelog video, or product demo video.
+description: Create, edit, visually audit, and export polished product launch & changelog videos (Linear / Notion style) for any project, using the Launch Studio (Remotion) folder on this computer. Reads the project's own files first and uses its design. Use when the user asks to make a launch video, feature announcement video, changelog video, or product demo video.
 ---
 
 # Launch Video
 
-All videos live in one Launch Studio folder. You can start from any project on this computer.
+Two folders are involved, and they are not the same one:
+
+- **The project:** the product the video is for. You **read** it: design, screens, copy.
+- **The studio:** the Launch Studio folder, where every video lives. You **write** here.
+
+The video must look like the project. The studio's own colors, the example video and the brand template are not a design to use.
 
 **Find the studio first.** This skill sits inside it, at `skills/launch-video/`:
 
@@ -30,15 +35,32 @@ With the `launch-studio` MCP server connected, `studio_status` returns the same 
 
 Before writing any storyboard or code:
 
-1. **Identify the project and feature.**
-   - Look at the current directory (or the project the user named): branch, recent commits, changelog entry, README, or the feature's UI files.
+1. **Find the project and the feature.**
+   - The project is the current directory, or the one the user named. If the current directory is the studio, or it is not clear which project they mean, **ask for its path**. Do not guess.
+   - Look at its branch, recent commits, changelog entry, README and the feature's UI files.
    - Extract **real UI copy, feature names, and routes**. Never invent button labels or claims.
-2. **Check or create the brand preset** in `src/brands/`. If it is missing, read the project's theme (`globals.css`, `tailwind.config.*`, brand assets) and run:
+2. **Read the project's design.** Open the files; don't work from the product's name or from memory. Look for:
+
+   | What | Where it usually is |
+   |---|---|
+   | Rules | `DESIGN.md`, `design-system/`, a style guide, Storybook, `AGENTS.md`, `CLAUDE.md` |
+   | Colors, corners, shadows, spacing | `globals.css` and other CSS variables, `tailwind.config.*` or `@theme`, `theme.*`, `tokens.*` |
+   | Fonts | `next/font` or `@font-face`, font files, the theme's font names |
+   | Logo and icons | `public/`, `assets/`, the app icon, the icon library in `package.json` |
+   | Components | the feature's own screens, then the buttons, cards and inputs they use |
+   | Words | the feature's text, or the translation files (`messages/`, `locales/`) |
+
+   In a mobile app, look at its theme file and `app.json`. In a monorepo, start from the app the feature is in and follow its imports to the shared UI package. Use the theme (light or dark) the product opens in. If there is no code to read, ask for the live site, screenshots or brand files.
+
+   **Tell the user what you found before the storyboard:** colors, fonts, logo and component style, each with the file it came from, and anything you could not find.
+3. **Put that design in the brand preset,** `src/brands/<project>.ts`. If it exists, compare it with the project's files, because the design may have changed. If it is missing, run:
    ```bash
-   pnpm new:brand <project> "<Display Name>" "<#primaryHex>" <light|dark>
+   pnpm new:brand <project> "<Display Name>" "<#primaryHex>" <light|dark> --from <file>,<file>
    ```
-   Then put the exact colors, fonts and URL in the generated file, and the logo in `public/brands/<project>/`. If the logo has the name written out, set `wordmark: { path, aspectRatio }`; the outro uses it.
-3. **Collect crisp visual assets.**
+   `--from` names the project files you read. Only the primary color is real in the generated file: **replace every other color, the fonts and the URL** with the project's. Copy the logo to `public/brands/<project>/`. If the logo has the name written out, set `wordmark: { path, aspectRatio }`; the outro uses it.
+   - **Fonts:** a Google font loads from `@remotion/google-fonts/<Name>`, as in `src/kit/fonts.ts`. For the project's own font files, copy them to `public/brands/<project>/` and call `loadFont({ family, url: staticFile(...), weight })` from `@remotion/fonts` at the top of the brand file.
+   - **Interface you rebuild in code** copies the project's component: same corners, padding, borders, shadows, icons and states. Read its source next to yours.
+4. **Collect crisp visual assets.**
    - **Option A, automated capture (best for live web apps):** write a scenario JSON (`pnpm capture:demo --init <file.json>` makes a template) and run:
      ```bash
      pnpm capture:demo --script <scenario.json> --out public/projects/<project>/<slug>/demo.mp4
@@ -94,6 +116,7 @@ Read [SHOT_RECIPES.md](./SHOT_RECIPES.md) and show a short shot list **before wr
 - **720p legibility:** headlines `>= 64px`, captions `>= 26px`, strong contrast. Headlines `<= 7 words`, captions `<= 14 words`.
 - **Muted-first:** assume people watch without sound. Every key beat needs an on-screen callout or a `<CaptionTrack>` line.
 - **Frame 0 is the thumbnail:** feeds show it before playback. Start the first headline at a negative `delay` so it is already readable.
+- **The project's design only:** every color, font, corner and component comes from the files read in step 1.
 - **Real UI copy only,** in the product's own language.
 - **Zero CSS animations:** never CSS `transition`, `@keyframes`, or Tailwind `animate-*`. All motion comes from `useCurrentFrame()`, `spring()`, `interpolate()`, `SPRINGS`, and `@remotion/transitions`.
 

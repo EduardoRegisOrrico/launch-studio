@@ -1,7 +1,7 @@
 import { FONTS } from "../kit/fonts";
 import type { BrandTokens } from "../kit/types";
 
-/** The studio's own look, used by the example video. */
+/** The studio's own look, for the example video only. Other videos use the design of their project. */
 export const launchStudioBrand: BrandTokens = {
   id: "launch-studio",
   name: "Launch Studio",

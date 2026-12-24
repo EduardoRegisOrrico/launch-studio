@@ -2,6 +2,8 @@
 
 Make product launch and changelog videos with your AI agent. You describe the video; the agent reads your product, writes a storyboard, builds the scenes in code, reviews its own frames, and exports the files. Every scene is a React component, so any change is one sentence away.
 
+**Launch Studio works next to your project, not inside it.** Keep it in its own folder, and point your agent at the project the video is for. The agent reads that project's files and makes the video with its design: its colors, fonts, logo, components and words. The look of the example video belongs to Launch Studio, and should not show up in yours.
+
 Built on [Remotion](https://www.remotion.dev). Works with Claude Code, Codex, Cursor, VS Code, Gemini CLI, OpenCode, and any other agent that speaks MCP.
 
 ## Start
@@ -15,9 +17,15 @@ pnpm install
 pnpm launch setup
 ```
 
-`setup` downloads the browser that renders videos, asks which accounts to connect (all optional), and adds the studio to your agent. Then open a new session of your agent, in your product's own folder, and ask:
+`setup` downloads the browser that renders videos, asks which accounts to connect (all optional), and adds the studio to your agent.
 
-> Make a 20 second launch video for this project with Launch Studio.
+Then open a new session of your agent **in the folder of the project the video is for**, not in this one, and ask:
+
+> Make a 20 second launch video for this project with Launch Studio. First read this project's files: its design system or theme, fonts, logo, main screens and real copy. Tell me what you found and in which files, then use that design in the video.
+
+If your agent is open somewhere else, give it the path:
+
+> Make a 20 second launch video for the project in ~/code/my-app with Launch Studio. First read that project's files, and use its design in the video.
 
 To see the example video first, run `pnpm studio` and open `Example-StarterLaunch`.
 
@@ -26,6 +34,23 @@ To see the example video first, run `pnpm studio` and open `Example-StarterLaunc
 Paste this into your agent:
 
 > Install Launch Studio: clone https://github.com/EduardoRegisOrrico/launch-studio.git into a folder I will keep, run `pnpm install` in it, then `pnpm launch doctor` and fix what it reports. Connect yourself with `pnpm launch connect <your name: claude, codex, cursor, vscode, gemini, opencode>` and show me the change before applying it with `--yes`. Do not ask me for keys. Tell me to run `pnpm launch setup` if I want narration or AI clips.
+
+## How it uses your project
+
+| | Your project | Launch Studio |
+|---|---|---|
+| What it is | The product the video is about | The tool that makes the video |
+| What the agent does there | Reads the design, the screens and the copy | Writes the brand, the scenes and the final files |
+| Changes | None, unless you ask for the files to be copied in | One brand and one folder per video |
+
+Before the storyboard, the agent looks in your project for:
+
+- **Design rules:** `DESIGN.md`, a design system or style guide, `AGENTS.md` or `CLAUDE.md`
+- **Colors, corners and shadows:** CSS variables, the Tailwind config, theme or token files
+- **Fonts and logo:** the font files or imports, the logo and icon files
+- **Screens and words:** the components and routes of the feature, and its translation files
+
+It saves what it found in `src/brands/<project>.ts`, with the names of the files it came from, so you can check it. If a project has a design guide, name it in your request. If there is no code to read, give the agent the live site, screenshots or brand files.
 
 ## Your accounts
 
@@ -85,7 +110,7 @@ Agents write scenes by editing files in this folder. Coding agents already can. 
 
 The best launch videos start from good examples. We recommend [Lowkey](https://lowkey.so/), a library of product launch films broken down into hook, demo, proof and call to action. Pick 3 or 4 that fit your product and give your agent the links:
 
-> Make a 20 second launch video for this project with Launch Studio. Use these as references for pacing and structure: <links>
+> Make a 20 second launch video for this project with Launch Studio, in this project's own design. Use these as references for pacing and structure: <links>
 
 Borrow the structure, never the footage. Lowkey is an independent site and is not affiliated with this project.
 
@@ -94,7 +119,7 @@ Borrow the structure, never the footage. Lowkey is an independent site and is no
 `pnpm launch` lists every command.
 
 ```bash
-pnpm new:brand my-app "My App" "#6366f1" dark
+pnpm new:brand my-app "My App" "#6366f1" dark --from app/globals.css,public/logo.svg   # then copy the rest of the design in
 pnpm new:video my-app summer-launch 30 --vertical   # 16:9 and 9:16 from one component
 # put recordings and screenshots in public/projects/my-app/summer-launch/
 pnpm studio                                         # preview
@@ -138,7 +163,7 @@ Clips made anywhere else come in with `pnpm clip:add`. `pnpm media:clean` delete
 |---|---|
 | `src/kit/` | Camera, device frames, captions, transitions, beat sync |
 | `src/projects/<project>/<video>/` | One folder per video |
-| `src/brands/` | Colors, fonts and logo per product |
+| `src/brands/` | The design of each product, copied from its own project |
 | `public/projects/`, `public/brands/` | Recordings, sound, logos |
 | `skills/launch-video/` | The workflow, shot recipes and review checklist |
 | `scripts/`, `bin/` | The commands and the MCP server |

@@ -200,7 +200,7 @@ export async function connectAgent(id, { hosted = [], yes = false, print = false
     if (!(await confirm(`\nMake ${changes.length === 1 ? "this change" : "these changes"}?`))) return;
   }
   for (const { apply } of changes) apply();
-  console.log(`\nDone. Open a new ${agent.name} session and ask: "Make a launch video for this project with Launch Studio."`);
+  console.log(`\nDone. Open a new ${agent.name} session in the folder of the project the video is for, and ask: "Make a launch video for this project with Launch Studio. Read its files first and use its design."`);
   if (agent.note) console.log(agent.note);
   for (const { server, state } of steps) if (server?.url && state === "change") console.log(`To sign in to ${getAccount(server.name).name}: ${agent.signIn(server.name)}.`);
 }

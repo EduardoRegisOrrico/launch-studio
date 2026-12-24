@@ -3,12 +3,16 @@ import fs from "node:fs";
 import path from "node:path";
 import { ROOT as root } from "./lib/studio.mjs";
 
-const [, , rawSlug, displayNameArg, primaryHex = "#6366f1", mode = "dark"] =
-  process.argv;
+const args = process.argv.slice(2);
+// The project files the design was read from: --from app/globals.css,public/logo.svg
+const fromAt = args.indexOf("--from");
+const [, from = ""] = fromAt < 0 ? [] : args.splice(fromAt, 2);
+const designFiles = from.split(",").map((file) => file.replace(/\s+/g, " ").trim()).filter(Boolean);
+const [rawSlug, displayNameArg, primaryHex = "#6366f1", mode = "dark"] = args;
 
 if (!rawSlug) {
   console.error(
-    'Usage: pnpm new:brand <project-slug> "<Display Name>" [#primaryHex] [light|dark]',
+    'Usage: pnpm new:brand <project-slug> "<Display Name>" [#primaryHex] [light|dark] [--from <project file>,<project file>]',
   );
   process.exit(1);
 }
@@ -42,6 +46,9 @@ const isDark = mode !== "light";
 const content = `import { FONTS } from "../kit/fonts";
 import type { BrandTokens } from "../kit/types";
 
+// The design of ${displayName.replace(/\s+/g, " ")}, from its own project.
+${designFiles.length ? `// Read from: ${designFiles.join(", ")}` : "// Read from: (name the project files here)"}
+// Only the primary color was given. Replace every other value with the project's.
 export const ${camel}Brand: BrandTokens = {
   id: "${slug}",
   name: ${JSON.stringify(displayName)},
@@ -76,3 +83,6 @@ export const ${camel}Brand: BrandTokens = {
 fs.writeFileSync(brandFile, content, "utf8");
 console.log(`Created brand preset: ${brandFile}`);
 console.log(`Brand assets folder:  ${assetsDir}`);
+console.log(
+  `Next: only the primary color is real. Replace the other colors, the fonts and the URL with the ones in ${displayName}'s own files, and copy its logo to the assets folder.`,
+);

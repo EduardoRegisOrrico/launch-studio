@@ -33,6 +33,7 @@ It prints measured problems and writes labelled contact sheets of the whole vide
 - [ ] **Vertical cut** — text and UI stay inside `useFormat().safe`; UI is laid out again for 9:16, not a shrunken 16:9 window.
 
 ## Lens 4 — Brand & Product Truth
+- [ ] **Looks like the project** — put a frame next to the project's own screen or source. Colors, fonts, corners, borders, shadows and icons match. Nothing is left over from the brand template or the example video.
 - [ ] **Brand tokens only** — colors and fonts come from `src/brands/<project>.ts`, never random hardcoded hexes.
 - [ ] **Real UI copy & exact language** — every label, route, and CTA matches the real target codebase and language (a Portuguese product gets Portuguese labels).
 - [ ] **No third-party footage** — only this product's real captures, recreations, and logos. AI-generated clips never show the product's interface, logo or text.
@@ -45,5 +46,5 @@ It prints measured problems and writes labelled contact sheets of the whole vide
 ---
 
 ## Severity & Sign-off
-- **Blocker (must fix now):** clipped/overlapping text, unreadable UI at 720p, product appearing after 3s, CSS animations, invented copy, misaligned cursor/zoom target, missing ducking.
+- **Blocker (must fix now):** clipped/overlapping text, unreadable UI at 720p, product appearing after 3s, CSS animations, invented copy, a design that is not the project's, misaligned cursor/zoom target, missing ducking.
 - **Polish (fix if quick):** tighten transition timing onto nearest beat, add subtle 2.5D tilt or `CalloutPath`, refine caption line break.

@@ -29,6 +29,18 @@ test("tells an agent how to start", async () => {
   assert.deepEqual(prompts.map(({ name }) => name), ["launch-video"]);
 });
 
+test("asks for the design of the project the video is for", async () => {
+  assert.match(client.getInstructions(), /each video is for another project/);
+  const { text } = await call("workflow_guide");
+  assert.match(text, /Read the project's design/);
+  // Without the files it was read from, a brand would be a guess.
+  const brand = { slug: "never-made", name: "Never Made", primaryColor: "#123456" };
+  const { error, text: problem } = await call("create_brand", brand).catch((reason) => ({ error: true, text: reason.message }));
+  assert.equal(error, true);
+  assert.match(problem, /designFiles/);
+  assert.equal((await call("create_brand", { ...brand, designFiles: [] }).catch(() => ({ error: true }))).error, true);
+});
+
 test("reports the studio without showing keys", async () => {
   const { text } = await call("studio_status");
   const status = JSON.parse(text);

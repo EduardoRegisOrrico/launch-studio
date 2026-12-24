@@ -2,8 +2,8 @@ import { FONTS } from "../kit/fonts";
 import type { BrandTokens } from "../kit/types";
 
 /**
- * Starter brand preset — copy this file when adding a new product/client,
- * or run: pnpm new:brand <slug> "<Display Name>"
+ * Placeholder values, not a design to use. A brand holds the design of the project a video is for,
+ * read from that project's own files. To add one: pnpm new:brand <slug> "<Display Name>" --from <files>
  */
 export const templateBrand: BrandTokens = {
   id: "template",

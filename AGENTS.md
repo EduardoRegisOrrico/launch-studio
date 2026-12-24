@@ -2,13 +2,20 @@
 
 A [Remotion 4](https://www.remotion.dev) studio for product launch and changelog videos. One folder holds the videos of every product its owner works on.
 
+**This folder is the tool, not the subject.** A video is always for another project, with its own folder and its own design. Before you write anything:
+
+1. **Find that project.** It is usually the folder your session was opened in. If that is this studio, or you can't tell, ask for its path. Only make a video about Launch Studio itself when asked for exactly that.
+2. **Read its files:** the design guide, theme, fonts, logo, the feature's components, and the real copy. The list is in step 1 of [the workflow](./skills/launch-video/SKILL.md).
+3. **Use its design** in the brand and in every scene. Never fall back to the look of the example video, the brand template or your own taste.
+4. **Leave it as it was.** Read the project and write here, unless its owner asks for files to be copied into it.
+
 **Asked to make a video?** Follow [skills/launch-video/SKILL.md](./skills/launch-video/SKILL.md). **Asked to install or connect the studio?** Run `pnpm install`, then `pnpm launch doctor`, and use the README.
 
 ## Layout
 
 - `src/kit/`: motion, camera, beat-sync and audio primitives. `src/projects/_example/StarterLaunch.tsx` uses most of them in one finished video, in 16:9 and 9:16. Read it first.
 - `src/components/remocn/`: installed `@remocn` blocks. Add more with `pnpm dlx shadcn@latest add @remocn/<component>`.
-- `src/brands/<project>.ts`: `BrandTokens` per product (colors, fonts, mode, logo). Never hardcode a color a token already has.
+- `src/brands/<project>.ts`: `BrandTokens` per product (colors, fonts, mode, logo), copied from that product's own files. Never hardcode a color a token already has.
 - `src/projects/<project>/<slug>/`: one self-contained folder per video.
 - `src/registry.ts`: the list of videos. `pnpm new:video` adds to it.
 - `public/brands/<project>/`: logos. `public/projects/<project>/<slug>/`: recordings, screenshots and sound of one video.
@@ -20,7 +27,7 @@ A [Remotion 4](https://www.remotion.dev) studio for product launch and changelog
 |---|---|
 | `pnpm launch setup` / `doctor` / `accounts` / `connect` | Accounts and agents. Setup needs a person at the terminal |
 | `pnpm studio` | Preview in the browser |
-| `pnpm new:brand <project> "<Name>" [#hex] [light\|dark]` | New brand preset |
+| `pnpm new:brand <project> "<Name>" [#hex] [light\|dark] --from <files>` | New brand preset. `--from` names the project files its design was read from |
 | `pnpm new:video <project> <slug> [seconds] [--vertical]` | Scaffold and register a video. `--vertical` also registers `<Id>Vertical` (1080×1920) |
 | `pnpm typecheck` | TypeScript check |
 | `pnpm audit:video <Id> [--frames a-b]` | Contact sheets, strips of the busiest moments, and measured problems |
@@ -41,7 +48,7 @@ A [Remotion 4](https://www.remotion.dev) studio for product launch and changelog
 ## Rules for videos
 
 1. **Product on screen within 3 seconds** (90 frames at 30fps).
-2. **Real UI copy only.** Read the product's code before writing labels or headlines.
+2. **The project's own design and copy.** Read its files before choosing a color, a font or a word. Interface you rebuild matches its components: corners, spacing, borders, shadows and icons.
 3. **Readable at 720p.** Headlines at least 64px, captions at least 26px, strong contrast.
 4. **Works without sound.** Every key beat has a caption or an on-screen callout.
 5. **Look before finishing.** Run `pnpm audit:video <Id>` (and `<Id>Vertical`), open every picture it lists, and judge them with `skills/launch-video/CRITIC_RUBRIC.md`.
