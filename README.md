@@ -1,6 +1,20 @@
 # Launch Studio
 
-Make product launch and changelog videos with your AI agent. You describe the video; the agent reads your product, writes a storyboard, builds the scenes in code, reviews its own frames, and exports the files. Every scene is a React component, so any change is one sentence away.
+**Make product launch and changelog videos with your AI agent.**
+
+<a href="https://eduardoregis.tech/#launch-studio">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset=".github/example-video-still.webp">
+    <img src=".github/example-video.webp" width="100%" alt="The example video. A text cursor becomes an Export button, the button splits into three finished files, and the scene inside one of them turns from 16:9 to 9:16.">
+  </picture>
+</a>
+
+<p align="center">
+  The example video that comes with the studio. An agent wrote it, and every frame is code.<br>
+  <a href="https://eduardoregis.tech/#launch-studio"><b>Watch it with sound</b></a> · <a href="./src/projects/_example/StarterLaunch.tsx">Read its code</a>
+</p>
+
+You describe the video; the agent reads your product, writes a storyboard, builds the scenes in code, reviews its own frames, and exports the files. Every scene is a React component, so any change is one sentence away.
 
 **Launch Studio works next to your project, not inside it.** Keep it in its own folder, and point your agent at the project the video is for. The agent reads that project's files and makes the video with its design: its colors, fonts, logo, components and words. The look of the example video belongs to Launch Studio, and should not show up in yours.
 
@@ -27,7 +41,7 @@ If your agent is open somewhere else, give it the path:
 
 > Make a 20 second launch video for the project in ~/code/my-app with Launch Studio. First read that project's files, and use its design in the video.
 
-To see the example video first, run `pnpm studio` and open `Example-StarterLaunch`.
+To play with the example video first, run `pnpm studio` and open `Example-StarterLaunch`, or `Example-StarterLaunchVertical` for 9:16.
 
 ### Let your agent install it
 

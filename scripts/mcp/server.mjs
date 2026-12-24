@@ -27,7 +27,7 @@ const GUIDES = {
   shots: { file: "skills/launch-video/SHOT_RECIPES.md", about: "shot recipes to storyboard with" },
   review: { file: "skills/launch-video/CRITIC_RUBRIC.md", about: "the checklist before a video is done" },
   kit: { file: "src/kit/index.ts", about: "the components scenes are built from" },
-  example: { file: "src/projects/_example/StarterLaunch.tsx", about: "one finished video that uses most of the kit" },
+  example: { file: "src/projects/_example/StarterLaunch.tsx", about: "one finished video built with the kit, in 16:9 and 9:16" },
 };
 
 const server = new McpServer(

@@ -79,11 +79,13 @@ export const KineticHeadline: React.FC<KineticHeadlineProps> = ({
         const blur = interpolate(progress, [0, 0.7], [8, 0], {
           extrapolateRight: "clamp",
         });
+        // 2D on purpose: translate3d gives each word its own layer, and every layer snaps to
+        // whole pixels on its own, so the words tick while a camera moves over them.
         const motion: React.CSSProperties =
           reveal === "mask"
-            ? { transform: `translate3d(0, ${(1 - progress) * 112}%, 0)` }
+            ? { transform: `translateY(${(1 - progress) * 112}%)` }
             : {
-                transform: `translate3d(0, ${(1 - progress) * 28}px, 0)`,
+                transform: `translateY(${(1 - progress) * 28}px)`,
                 filter: blur > 0.2 ? `blur(${blur}px)` : undefined,
                 opacity: interpolate(progress, [0, 0.45], [0, 1], {
                   extrapolateRight: "clamp",

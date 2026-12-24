@@ -112,7 +112,7 @@ import {
 /**
  * ${compositionId}
  * Recordings and screenshots go in public/projects/${project}/${slug}/.
- * src/projects/_example/StarterLaunch.tsx shows every kit piece in one finished video.
+ * src/projects/_example/StarterLaunch.tsx is one finished video built with the kit.
  */
 const FPS = 30;
 const X = 12; // transition length

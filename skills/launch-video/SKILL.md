@@ -22,7 +22,7 @@ With the `launch-studio` MCP server connected, `studio_status` returns the same 
 
 - **Brand presets:** `src/brands/<project>.ts`
 - **Motion kit:** `src/kit/` (`Stage`, `DeviceFrame`, `CameraRig`, `CapturedDemo`, `EditedVideo`, `Spotlight`, `CalloutPath`, `KineticHeadline`, `FeatureBadge`, `CursorLayer`, `CaptionTrack`, `CaptionBar`, `SyncedCaptions`, `OutroCard`, `AudioBed`, `SfxTrack`, `createEdit`, `tightenCapture`, `fitMusic`, `useFormat`, `zoomBlur`, `whipPan`, `blurDissolve`, `useBeatPulse`, `cueFrame`, `SPRINGS`)
-- **Worked example:** `src/projects/_example/StarterLaunch.tsx`. Read it before building: it shows the kit in one finished video, in both formats
+- **Worked example:** `src/projects/_example/StarterLaunch.tsx`. Read it before building: one finished video in both formats, cut to the music. A text cursor becomes a button, three files, a scene and the bar of the logo
 - **More motion blocks:** the `@remocn` registry in `components.json` (`pnpm dlx shadcn@latest add @remocn/<component>`)
 - **Shot recipes and review checklist:** read [SHOT_RECIPES.md](./SHOT_RECIPES.md) before designing scenes and [CRITIC_RUBRIC.md](./CRITIC_RUBRIC.md) before exporting
 - **Videos:** `src/projects/<project>/<slug>/`
