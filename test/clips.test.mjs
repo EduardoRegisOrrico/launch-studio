@@ -17,7 +17,7 @@ const reset = () => {
   fs.rmSync(studio.at("studio.config.json"), { force: true });
   runway.requests.length = 0;
   higgsfield.requests.length = 0;
-  Object.assign(script, { price: 12, charged: undefined, cancel: undefined, submit: null, polls: [], idempotent: new Map() });
+  Object.assign(script, { price: 12, charged: undefined, cancel: undefined, submit: null, resubmit: null, polls: [], idempotent: new Map() });
 };
 
 before(async () => {
@@ -58,7 +58,7 @@ before(async () => {
       const key = headers["idempotency-key"];
       const first = !script.idempotent.has(key);
       script.idempotent.set(key, "req-9");
-      return (first && script.submit?.()) || [200, { status: "queued", request_id: "req-9" }];
+      return (first ? script.submit?.() : script.resubmit?.()) || [200, { status: "queued", request_id: "req-9" }];
     },
     "GET /requests/req-9/status": () => script.polls.shift() ?? [200, { status: "completed", video: { url: `${higgsfield.url}/result.mp4` } }],
     "GET /result.mp4": () => [200, mp4],
@@ -166,6 +166,28 @@ test("a refused order is not counted, a lost answer is", async () => {
   script.submit = () => "hang up";
   await onRunway("--approve-usd", "1");
   assert.equal(counted(), 0.85);
+  reset();
+  script.submit = () => [408, { error: "timeout" }];
+  await onRunway("--approve-usd", "1");
+  assert.equal(counted(), 0.85);
+});
+
+test("a refused second try does not forget the first one", async () => {
+  script.submit = () => "hang up";
+  assert.equal((await onHiggsfield("--approve-usd", "1")).code, 1);
+  for (const status of [401, 409, 429]) {
+    script.resubmit = () => [status, { error: "no" }];
+    const { code, output } = await onHiggsfield("--approve-usd", "1");
+    assert.equal(code, 1);
+    assert.match(output, /may already exist and be charged/);
+    assert.equal(counted(), 1);
+    assert.ok(fs.existsSync(generated("wave.pending.json")));
+  }
+  script.resubmit = null;
+  const again = await onHiggsfield("--approve-usd", "1");
+  assert.equal(again.code, 0, again.output);
+  assert.equal(script.idempotent.size, 1);
+  assert.equal(counted(), 1);
 });
 
 test("asking for a price does not send the picture", async () => {

@@ -88,6 +88,8 @@ export async function generateClip(input, { log = console.log } = {}) {
       `A different clip called "${input.name}" is still being made (${relative(paths.pending)}). Run its command again to collect it, pick another name, or delete that file to give it up.`,
     );
   }
+  // Also true when the last run was killed while it waited for the answer.
+  const sentBefore = Boolean(job);
   if (!job) {
     assertFree(paths, force);
     const prepared = await account.prepare(request);
@@ -110,9 +112,15 @@ export async function generateClip(input, { log = console.log } = {}) {
     try {
       sent = await account.submit(job, { image: request.image, idempotencyKey: job.idempotencyKey });
     } catch (error) {
-      // A clear "no" means nothing was made. Silence, or a server error, means we cannot know,
-      // so the money stays set aside.
-      const refused = error instanceof StudioError && !error.unreachable && !(error.status >= 500);
+      // A "no" to a second try says nothing about the first one, which may have been made and charged.
+      if (sentBefore) {
+        throw new StudioError(
+          `${error.message}\nAn earlier try got no answer, so the clip may already exist and be charged. Run the same command again later to collect it, or look at your ${account.name} account. If it is not there, delete ${relative(paths.pending)} to give it up.`,
+        );
+      }
+      // A clear "no" means nothing was made. Silence, a timeout or a server error means we cannot
+      // know, so the money stays set aside.
+      const refused = error instanceof StudioError && !error.unreachable && error.status !== 408 && !(error.status >= 500);
       if (refused) {
         settleSpend(job.idempotencyKey, 0);
         fs.rmSync(paths.pending, { force: true });
