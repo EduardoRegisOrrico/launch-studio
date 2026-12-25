@@ -8,9 +8,10 @@
  * Usage:
  *   pnpm audit:video <CompositionId | video.mp4> [--frames 300-450] [--out <dir>]
  */
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { measureSound, readGrid, readPictures, runs, writeSheet } from "./lib/frames.mjs";
 import { ROOT, localBin } from "./lib/studio.mjs";
 
 const args = process.argv.slice(2);
@@ -50,24 +51,21 @@ if (!isFile) {
 
 const probe = JSON.parse(
   execFileSync("ffprobe", [
-    "-v", "error", "-select_streams", "v:0", "-count_packets",
-    "-show_entries", "stream=width,height,r_frame_rate,nb_read_packets", "-of", "json", video,
+    "-v", "error", "-select_streams", "v:0",
+    "-show_entries", "stream=width,height,r_frame_rate", "-of", "json", video,
   ]).toString(),
 ).streams[0];
 const [num, den] = probe.r_frame_rate.split("/").map(Number);
 const fps = num / den;
-const total = Number(probe.nb_read_packets);
 const seconds = (n) => Number((n / fps).toFixed(2));
 
-// ---- Measure: every frame as a tiny gray grid, coarse enough to average film grain away.
+// ---- Measure
 const GW = 64;
 const GH = Math.max(1, Math.round((GW * probe.height) / probe.width));
 const CELLS = GW * GH;
-const gray = execFileSync(
-  "ffmpeg",
-  ["-v", "error", "-i", video, "-vf", `scale=${GW}:${GH}:flags=area,format=gray`, "-f", "rawvideo", "-"],
-  { maxBuffer: 1 << 30 },
-);
+const gray = readGrid(video, { width: GW, height: GH });
+// The frames that can be seen. A file trimmed without re-encoding holds more than it shows.
+const total = gray.length / CELLS;
 const cell = (f, i) => gray[f * CELLS + i];
 const change = (a, b) => {
   let sum = 0;
@@ -101,19 +99,6 @@ const isBlank = frames.map((f) => edge(f) < BLANK_EDGE);
 const isStill = frames.map(
   (f) => f >= STILL_WINDOW && change(f, f - STILL_WINDOW).max <= STILL_MAX,
 );
-const runs = (flags, minLength, padStart = 0) => {
-  const found = [];
-  let start = -1;
-  for (let f = 0; f <= flags.length; f++) {
-    if (flags[f] && start === -1) start = f;
-    if (!flags[f] && start !== -1) {
-      const from = Math.max(0, start - padStart);
-      if (f - from >= minLength) found.push({ from, to: f - 1 });
-      start = -1;
-    }
-  }
-  return found;
-};
 
 const problems = [];
 const flag = (severity, message) => problems.push({ severity, message });
@@ -138,97 +123,30 @@ for (const run of runs(isStill, Math.round(fps * DEAD_SEC), STILL_WINDOW)) {
 }
 
 // ---- Audio
-const hasAudio =
-  execFileSync("ffprobe", ["-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", video])
-    .toString()
-    .trim() !== "";
-let audio = null;
-if (hasAudio) {
-  const log = spawnSync(
-    "ffmpeg",
-    ["-nostats", "-i", video, "-vn", "-af", "silencedetect=noise=-50dB:d=1.5,ebur128=peak=true", "-f", "null", "-"],
-    { encoding: "utf8" },
-  ).stderr;
-  const summary = log.slice(log.lastIndexOf("Summary:"));
-  const lufs = Number(/I:\s*(-?[\d.]+) LUFS/.exec(summary)?.[1]);
-  const truePeak = Number(/Peak:\s*(-?[\d.]+) dBFS/.exec(summary)?.[1]);
-  if (lufs > -60) {
-    audio = { lufs, truePeak };
-    // `pnpm export` sets the final loudness; clipping in the mix can't be undone there.
-    if (truePeak > 0) flag("blocker", `The mix clips: true peak ${truePeak} dBTP. Lower the loudest cue.`);
-    const gaps = [...log.matchAll(/silence_end: ([\d.]+) \| silence_duration: ([\d.]+)/g)]
-      .map((m) => ({ end: Number(m[1]), length: Number(m[2]) }))
-      .filter((g) => g.end - g.length > 0.5 && g.end < total / fps - 0.5);
-    // Mostly silent means effects without music, where gaps between cues are normal.
-    const silent = gaps.reduce((sum, g) => sum + g.length, 0) / (total / fps);
-    if (silent < 0.25) {
-      for (const g of gaps) {
-        const at = (g.end - g.length).toFixed(1);
-        flag("polish", `The sound drops out for ${g.length.toFixed(1)}s at ${at}s.`);
-      }
+const sound = measureSound(video, { minSilence: 1.5 });
+if (sound) {
+  // `pnpm export` sets the final loudness; clipping in the mix can't be undone there.
+  if (sound.truePeak > 0) flag("blocker", `The mix clips: true peak ${sound.truePeak} dBTP. Lower the loudest cue.`);
+  const gaps = sound.silences.filter((g) => g.end - g.length > 0.5 && g.end < total / fps - 0.5);
+  // Mostly silent means effects without music, where gaps between cues are normal.
+  const silent = gaps.reduce((sum, g) => sum + g.length, 0) / (total / fps);
+  if (silent < 0.25) {
+    for (const g of gaps) {
+      const at = (g.end - g.length).toFixed(1);
+      flag("polish", `The sound drops out for ${g.length.toFixed(1)}s at ${at}s.`);
     }
   }
 }
+const audio = sound && { lufs: sound.lufs, truePeak: sound.truePeak };
 
-// ---- Pictures. Homebrew's ffmpeg has no drawtext, so labels use a 3x5 pixel font.
-const FONT = {
-  0: ["111", "101", "101", "101", "111"], 1: ["010", "110", "010", "010", "111"],
-  2: ["111", "001", "111", "100", "111"], 3: ["111", "001", "111", "001", "111"],
-  4: ["101", "101", "111", "001", "001"], 5: ["111", "100", "111", "001", "111"],
-  6: ["111", "100", "111", "101", "111"], 7: ["111", "001", "010", "010", "010"],
-  8: ["111", "101", "111", "101", "111"], 9: ["111", "101", "111", "001", "111"],
-  f: ["011", "100", "110", "100", "100"], s: ["011", "100", "010", "001", "110"],
-  ".": ["000", "000", "000", "000", "010"], " ": ["000", "000", "000", "000", "000"],
-};
-const DOT = 3;
-const LABEL_H = 7 * DOT;
-
-const thumbW = 480;
-const thumbH = Math.round((thumbW * probe.height) / probe.width / 2) * 2;
+// ---- Pictures
+const thumb = { width: 480, height: Math.round((480 * probe.height) / probe.width / 2) * 2 };
 
 const writeGrid = (list, columns, file) => {
   const wanted = [...new Set(list)].sort((a, b) => a - b);
-  const raw = execFileSync(
-    "ffmpeg",
-    [
-      "-v", "error", "-i", video,
-      "-vf", `select='${wanted.map((f) => `eq(n,${f})`).join("+")}',scale=${thumbW}:${thumbH}:flags=lanczos`,
-      "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "rgb24", "-",
-    ],
-    { maxBuffer: 1 << 30 },
-  );
-  const gap = 8;
-  const rows = Math.ceil(wanted.length / columns);
-  const cellH = thumbH + LABEL_H;
-  const width = columns * (thumbW + gap) + gap;
-  const height = rows * (cellH + gap) + gap;
-  const canvas = Buffer.alloc(width * height * 3, 28);
-  wanted.forEach((f, i) => {
-    const x0 = gap + (i % columns) * (thumbW + gap);
-    const y0 = gap + Math.floor(i / columns) * (cellH + gap);
-    for (let y = 0; y < thumbH; y++) {
-      const from = (i * thumbH + y) * thumbW * 3;
-      raw.copy(canvas, ((y0 + LABEL_H + y) * width + x0) * 3, from, from + thumbW * 3);
-    }
-    const label = `f${f + firstFrame} ${seconds(f + firstFrame).toFixed(1)}s`;
-    [...label].forEach((ch, c) => {
-      FONT[ch].forEach((row, r) => {
-        [...row].forEach((on, col) => {
-          if (on !== "1") return;
-          for (let dy = 0; dy < DOT; dy++) {
-            const at = ((y0 + r * DOT + dy) * width + x0 + (c * 4 + col) * DOT) * 3;
-            canvas.fill(255, at, at + DOT * 3);
-          }
-        });
-      });
-    });
-  });
-  execFileSync(
-    "ffmpeg",
-    ["-v", "fatal", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", `${width}x${height}`, "-i", "-", "-frames:v", "1", path.join(outDir, file)],
-    { input: canvas },
-  );
-  return path.join(outDir, file);
+  const pictures = readPictures(video, wanted, thumb);
+  const cells = wanted.map((f, i) => ({ picture: pictures[i], label: `f${f + firstFrame} ${seconds(f + firstFrame).toFixed(1)}s` }));
+  return writeSheet(path.join(outDir, file), cells, { ...thumb, columns });
 };
 
 const vertical = probe.height > probe.width;

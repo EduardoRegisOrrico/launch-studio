@@ -16,6 +16,7 @@
     "render": "remotion render",
     "still": "remotion still",
     "audit:video": "node scripts/audit.mjs",
+    "study:video": "node scripts/study.mjs",
     "export": "node scripts/export-variants.mjs",
     "audio:voices": "node scripts/elevenlabs/cli.mjs voices",
     "audio:tts": "node scripts/elevenlabs/cli.mjs tts",

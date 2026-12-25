@@ -102,6 +102,25 @@ test("each agent gets the format it reads", async () => {
   assert.match(other.output, /api\.elevenlabs\.io\/v1\/mcp/);
 });
 
+test("Claude Code gets every skill of the studio, and keeps its own", async () => {
+  const bin = home("bin");
+  writeHome("bin/claude", '#!/bin/sh\n[ "$2" = add ]\n'); // knows no server yet, and takes any new one
+  fs.chmodSync(path.join(bin, "claude"), 0o755);
+  writeHome(".claude/skills/video-sound/SKILL.md", "the person's own");
+  const PATH = `${bin}${path.delimiter}${process.env.PATH}`;
+
+  const { code, output } = await studio.run(["connect", "claude", "--yes"], { env: { PATH } });
+  assert.equal(code, 0, output);
+  assert.match(output, /Left .*video-sound alone/);
+  assert.equal(fs.readFileSync(home(".claude/skills/video-sound/SKILL.md"), "utf8"), "the person's own");
+  for (const skill of ["launch-video", "video-script", "video-study"]) {
+    assert.equal(fs.realpathSync(home(".claude/skills", skill)), studio.at("skills", skill));
+  }
+
+  const again = await studio.run(["connect", "claude", "--yes"], { env: { PATH } });
+  assert.match(again.output, /The \/video-study skill is already linked/);
+});
+
 test("a settings file with comments is left alone", async () => {
   const text = '{\n  // my notes\n  "mcp": {}\n}\n';
   writeHome(".config/opencode/opencode.jsonc", text);

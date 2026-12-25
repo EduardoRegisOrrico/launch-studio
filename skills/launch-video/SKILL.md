@@ -74,7 +74,7 @@ Before writing any storyboard or code:
 
 ## Step 1b: Study References
 
-Before the storyboard, study 3 or 4 launch films that match the product, the announcement and the visual language. [Lowkey](https://lowkey.so/) is a good place to look: its pages break launch films into hook, demo, proof and CTA. If the user names a film, start there. Fill in the video's `REFERENCES.md`: the hook, the first product shot, cuts or continuous camera, music or voice, what to borrow, what to leave out.
+Before the storyboard, study 3 or 4 launch films that match the product, the announcement and the visual language. [Lowkey](https://lowkey.so/) is a good place to look: its pages break launch films into hook, demo, proof and CTA. If the user names a film, start there. If they give you a film as a file, run `pnpm study:video <file>` and follow [video-study](../video-study/SKILL.md). Fill in the video's `REFERENCES.md`: the hook, the first product shot, cuts or continuous camera, music or voice, what to borrow, what to leave out.
 
 - Borrow structure, pacing, openings and shot language, then rebuild them with this product's real UI.
 - Never put third-party footage, logos or distinctive brand shots in the video.
@@ -102,7 +102,7 @@ Clips land in `public/projects/<project>/<slug>/generated/` with a `.meta.json` 
 
 ## Step 2: Write a Shot-List Storyboard First
 
-Read [SHOT_RECIPES.md](./SHOT_RECIPES.md) and show a short shot list **before writing code**. Wait for a quick yes unless the user told you to go straight to building. Name the references in one line above it.
+Read [SHOT_RECIPES.md](./SHOT_RECIPES.md) and show a short shot list **before writing code**. Wait for a quick yes unless the user told you to go straight to building. Name the references in one line above it. For narration, or when the words matter most, write them first with [video-script](../video-script/SKILL.md).
 
 | Scene | Shot Recipe | Time / Beat Cue | Duration (30fps) | Visual | On-screen copy / caption | Transition |
 |---|---|---|---|---|---|---|
@@ -131,7 +131,7 @@ For a story where each step causes the next, consider **recipe 9, One Shape, No 
    pnpm new:video <project> <slug> <seconds> [--vertical]
    ```
    Both formats share one component. Read layout from `useFormat()`: `pick(horizontal, vertical)` for sizes, `safe` for the area Reels/Shorts/TikTok don't cover with their own UI.
-2. **Sound first (lock the rhythm before the scene lengths).** The `audio:tts`, `audio:music` and `audio:sfx` commands need the user's ElevenLabs account. Without it, use the user's own track, or the starter sounds alone. Never print a key.
+2. **Sound first (lock the rhythm before the scene lengths).** [video-sound](../video-sound/SKILL.md) has the levels, the checks and the repairs. The `audio:tts`, `audio:music` and `audio:sfx` commands need the user's ElevenLabs account. Without it, use the user's own track, or the starter sounds alone. Never print a key.
    - **Music and its beats:**
      ```bash
      pnpm audio:music --out public/projects/<project>/<slug>/bg.mp3 --prompt "..." --seconds <N>
@@ -145,7 +145,7 @@ For a story where each step causes the next, consider **recipe 9, One Shape, No 
      ```
      It writes `vo-01.mp3` and `vo-01.captions.json` (`durationSec` + `words[]`). Play it with `<NarrationTrack />` and show captions with `<SyncedCaptions words={...} />`.
    - **UI sounds:** `<SfxTrack cues={[cue("click")(f), ...thinKeys(typed).map(cue("key")), cue("chime")(g)]} musicDb={music.levelDb} />`. The palette (`click`, `key`, `pop`, `chime`, `whoosh`) is already leveled, rotates its takes, and follows the music's loudness. `<CapturedDemo>` plays its own clicks. Use `<SfxCue>` only for a one-off file.
-   - **Credits:** the same request again is free (cached). Pass `--force` only when the user asks for a new take.
+   - **Credits:** these commands spend as soon as they run. The same request to the same `--out` is free (cached). Pass `--force` only when the user asks for a new take.
 3. **Build the scenes** with the kit:
    - `<Stage brand={brand} grid glow grain vignette pulse={beatPulse}>`
    - `<DeviceFrame brand={brand} url={...} tilt sheen>`

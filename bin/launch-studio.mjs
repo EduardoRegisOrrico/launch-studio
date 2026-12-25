@@ -16,6 +16,7 @@ const COMMANDS = {
     mcp: ["Run the MCP server (your agent starts it by itself)", null],
   },
   "Make a video": {
+    study: ["Measure how a reference video is built: study <file.mp4>", node("study.mjs")],
     brand: ['New brand: brand <project> "<Name>" "#6366f1" <light|dark>', node("new-brand.mjs")],
     video: ["New video: video <project> <slug> <seconds> [--vertical]", node("new-video.mjs")],
     studio: ["Open Remotion Studio to preview and scrub", remotion("studio")],

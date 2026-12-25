@@ -56,6 +56,12 @@ test("reports the studio without showing keys", async () => {
 test("serves the guide", async () => {
   const { text } = await call("workflow_guide", { topic: "review" });
   assert.match(text, /Lens 1/);
+  // Every skill in the studio has a topic, so agents without skills can read it too.
+  const topics = { "launch-video": "workflow", "video-study": "study", "video-script": "script", "video-sound": "sound" };
+  assert.deepEqual(fs.readdirSync(new URL("../skills", import.meta.url)).filter((name) => !name.startsWith(".")).sort(), Object.keys(topics).sort());
+  for (const [skill, topic] of Object.entries(topics)) {
+    assert.match((await call("workflow_guide", { topic })).text, new RegExp(`\\nname: ${skill}\\n`));
+  }
 });
 
 test("refuses unknown videos, escapes and unapproved clips", async () => {

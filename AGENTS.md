@@ -9,7 +9,7 @@ A [Remotion 4](https://www.remotion.dev) studio for product launch and changelog
 3. **Use its design** in the brand and in every scene. Never fall back to the look of the example video, the brand template or your own taste.
 4. **Leave it as it was.** Read the project and write here, unless its owner asks for files to be copied into it.
 
-**Asked to make a video?** Follow [skills/launch-video/SKILL.md](./skills/launch-video/SKILL.md). **Asked to install or connect the studio?** Run `pnpm install`, then `pnpm launch doctor`, and use the README.
+**Asked to make a video?** Follow [skills/launch-video/SKILL.md](./skills/launch-video/SKILL.md). Only the words, or only the sound? Use [video-script](./skills/video-script/SKILL.md) or [video-sound](./skills/video-sound/SKILL.md). **Asked to install or connect the studio?** Run `pnpm install`, then `pnpm launch doctor`, and use the README.
 
 ## Layout
 
@@ -30,11 +30,12 @@ A [Remotion 4](https://www.remotion.dev) studio for product launch and changelog
 | `pnpm new:brand <project> "<Name>" [#hex] [light\|dark] --from <files>` | New brand preset. `--from` names the project files its design was read from |
 | `pnpm new:video <project> <slug> [seconds] [--vertical]` | Scaffold and register a video. `--vertical` also registers `<Id>Vertical` (1080×1920) |
 | `pnpm typecheck` | TypeScript check |
+| `pnpm study:video <file> [--out <dir>]` | Measures a reference video: shots, pace, movement, opening, sound, tempo and colors, with contact sheets |
 | `pnpm audit:video <Id> [--frames a-b]` | Contact sheets, strips of the busiest moments, and measured problems |
 | `pnpm export <Id> [outDir] [posterFrame]` | Master MP4 (BT.709, -17 LUFS), muted changelog MP4, poster PNG |
 | `pnpm media:clean` | Deletes temporary MP4s of **every** video. Keeps `generated/` |
 | `pnpm capture:demo --script <file.json> --out <file.mp4>` | Records a web app at 2x with cursor, clicks and zoom cues (`--init` makes a template) |
-| `pnpm audio:voices` / `audio:tts` / `audio:music` / `audio:sfx` | ElevenLabs. The same request again is free |
+| `pnpm audio:voices` / `audio:tts` / `audio:music` / `audio:sfx` | ElevenLabs. They spend credits as soon as they run. The same request to the same `--out` is free |
 | `pnpm audio:beats <file.mp3> [--bpm N]` | Beat map of any song, for `cueFrame()` and `fitMusic()` |
 | `pnpm clip:models` / `clip:generate` / `clip:add` | AI clips. `clip:generate` only prints the price until `--approve-usd` is given |
 | `pnpm test` | Tests, against local stand-ins. Costs nothing |
@@ -53,7 +54,7 @@ A [Remotion 4](https://www.remotion.dev) studio for product launch and changelog
 4. **Works without sound.** Every key beat has a caption or an on-screen callout.
 5. **Look before finishing.** Run `pnpm audit:video <Id>` (and `<Id>Vertical`), open every picture it lists, and judge them with `skills/launch-video/CRITIC_RUBRIC.md`.
 6. **Motion comes from the frame number.** Use `SPRINGS`, `<CameraRig>` and the kit's transitions; see `skills/launch-video/SHOT_RECIPES.md`. Never CSS `transition` or `animate-*`.
-7. **Study first.** Write `REFERENCES.md` with 3 or 4 matching films, from the owner or from [Lowkey](https://lowkey.so/). Borrow structure and pacing, never footage.
+7. **Study first.** Write `REFERENCES.md` with 3 or 4 matching films, from the owner or from [Lowkey](https://lowkey.so/). Borrow structure and pacing, never footage. If the owner gives you a film as a file, run `pnpm study:video <file>` and follow [skills/video-study](./skills/video-study/SKILL.md).
 8. **Frame 0 is the thumbnail.** Give the first headline a negative `delay` so it is already readable.
 9. **Time by source, not by frame.** Cut recordings with `createEdit()` or `tightenCapture()` and place things with `edit.at(<source second>)`.
 10. **Never zoom past the recording.** The sharp limit is recording width ÷ on-screen frame width. Don't re-encode recordings.

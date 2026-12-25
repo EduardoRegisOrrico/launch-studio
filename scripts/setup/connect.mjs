@@ -152,15 +152,15 @@ function planCommand(agent, server) {
   };
 }
 
-/** Claude Code also gets the /launch-video skill, as a link to the one in this folder. */
-function planSkill(agent) {
-  if (!agent.skills) return null;
-  const link = path.join(agent.skills(), "launch-video");
-  const target = path.join(ROOT, "skills", "launch-video");
-  if (fs.existsSync(link)) return fs.realpathSync(link) === fs.realpathSync(target) ? { state: "done" } : { state: "manual", show: `Left ${link} alone: it already holds another skill.` };
+/** Claude Code also gets the studio's skills, as links to the ones in this folder. */
+function planSkill(agent, skill) {
+  const link = path.join(agent.skills(), skill);
+  const target = path.join(ROOT, "skills", skill);
+  if (fs.existsSync(link)) return fs.realpathSync(link) === fs.realpathSync(target) ? { skill, state: "done" } : { skill, state: "manual", show: `Left ${link} alone: it already holds another skill.` };
   return {
+    skill,
     state: "change",
-    show: `Link the /launch-video skill: ${link} -> ${target}`,
+    show: `Link the /${skill} skill: ${link} -> ${target}`,
     apply() {
       fs.mkdirSync(path.dirname(link), { recursive: true });
       fs.symlinkSync(target, link, "dir");
@@ -182,12 +182,11 @@ export async function connectAgent(id, { hosted = [], yes = false, print = false
       if (change && steps.at(-1).state === "change" && !print) steps.at(-1).apply = () => planFile(agent.file(), change, server.name).apply?.();
     } else steps.push({ server, ...planCommand(agent, server) });
   }
-  const skill = planSkill(agent);
-  if (skill) steps.push(skill);
+  if (agent.skills) for (const skill of fs.readdirSync(path.join(ROOT, "skills")).filter((name) => !name.startsWith("."))) steps.push(planSkill(agent, skill));
 
   const changes = steps.filter(({ state }) => state === "change");
-  for (const { state, show, server } of steps) {
-    if (state === "done") console.log(server ? `${server.name} is already in ${agent.name}.` : "The /launch-video skill is already linked.");
+  for (const { state, show, server, skill } of steps) {
+    if (state === "done") console.log(server ? `${server.name} is already in ${agent.name}.` : `The /${skill} skill is already linked.`);
     else console.log(show);
   }
   if (!changes.length) return;

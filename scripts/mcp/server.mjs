@@ -26,6 +26,9 @@ const GUIDES = {
   workflow: { file: "skills/launch-video/SKILL.md", about: "every step, from reading the project's files and design to the final files" },
   shots: { file: "skills/launch-video/SHOT_RECIPES.md", about: "shot recipes to storyboard with" },
   review: { file: "skills/launch-video/CRITIC_RUBRIC.md", about: "the checklist before a video is done" },
+  study: { file: "skills/video-study/SKILL.md", about: "how to measure a reference video the person gives you as a file" },
+  script: { file: "skills/video-script/SKILL.md", about: "the opening, narration, captions and on-screen text" },
+  sound: { file: "skills/video-sound/SKILL.md", about: "music, effects, the level of the voice, and checking or repairing the mix" },
   kit: { file: "src/kit/index.ts", about: "the components scenes are built from" },
   example: { file: "src/projects/_example/StarterLaunch.tsx", about: "one finished video built with the kit, in 16:9 and 9:16" },
 };

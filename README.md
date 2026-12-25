@@ -116,7 +116,14 @@ pnpm launch connect cursor     # shows the change, asks, then makes it
 pnpm launch connect other      # the settings to paste into any other agent
 ```
 
-The agent gets tools to create brands and videos, render a frame and look at it, review a whole video, export, price and generate clips, and make narration, music and sounds. It also gets the workflow and quality checklist this studio follows. In Claude Code you also get the `/launch-video` skill.
+The agent gets tools to create brands and videos, render a frame and look at it, review a whole video, export, price and generate clips, and make narration, music and sounds. It also gets the workflow and quality checklist this studio follows. In Claude Code you also get four skills:
+
+| Skill | Ask for it like this |
+|---|---|
+| `/launch-video` | "Make a launch video for this project" |
+| `/video-script` | "Write the narration", "the opening is weak" |
+| `/video-sound` | "The music is too loud", "add sound to this video" |
+| `/video-study` | "Make mine feel like this video", with the file |
 
 Agents write scenes by editing files in this folder. Coding agents already can. A chat app such as Claude Desktop also needs access to the folder.
 
@@ -125,6 +132,8 @@ Agents write scenes by editing files in this folder. Coding agents already can. 
 The best launch videos start from good examples. We recommend [Lowkey](https://lowkey.so/), a library of product launch films broken down into hook, demo, proof and call to action. Pick 3 or 4 that fit your product and give your agent the links:
 
 > Make a 20 second launch video for this project with Launch Studio, in this project's own design. Use these as references for pacing and structure: <links>
+
+Do you have a video you like as a file? Tell your agent "make mine feel like this" and give it the path. It measures the pace, the changes and the sound, and uses them with your own design.
 
 Borrow the structure, never the footage. Lowkey is an independent site and is not affiliated with this project.
 
@@ -136,6 +145,7 @@ Borrow the structure, never the footage. Lowkey is an independent site and is no
 pnpm new:brand my-app "My App" "#6366f1" dark --from app/globals.css,public/logo.svg   # then copy the rest of the design in
 pnpm new:video my-app summer-launch 30 --vertical   # 16:9 and 9:16 from one component
 # put recordings and screenshots in public/projects/my-app/summer-launch/
+pnpm study:video ~/Downloads/reference.mp4          # how a video you like is built
 pnpm studio                                         # preview
 pnpm audit:video MyApp-SummerLaunch                 # contact sheets and measured problems
 pnpm export MyApp-SummerLaunch out/my-app 95        # master, light muted cut, poster
@@ -159,7 +169,7 @@ pnpm audio:music --out public/projects/my-app/summer-launch/bg.mp3 --prompt "cal
 pnpm audio:beats public/projects/my-app/summer-launch/bg.mp3   # works with any song
 ```
 
-The same request twice is free: results are cached next to the file. The starter sounds and the example's song are built from math by `scripts/audio/starter-sounds.mjs`, so you can use them anywhere.
+These commands spend credits as soon as they run. The same request to the same file is free: results are cached next to it. The starter sounds and the example's song are built from math by `scripts/audio/starter-sounds.mjs`, so you can use them anywhere.
 
 ### Clips
 
@@ -180,6 +190,7 @@ Clips made anywhere else come in with `pnpm clip:add`. `pnpm media:clean` delete
 | `src/brands/` | The design of each product, copied from its own project |
 | `public/projects/`, `public/brands/` | Recordings, sound, logos |
 | `skills/launch-video/` | The workflow, shot recipes and review checklist |
+| `skills/video-script/`, `skills/video-sound/`, `skills/video-study/` | Words, sound, and how to learn from a reference video |
 | `scripts/`, `bin/` | The commands and the MCP server |
 
 `pnpm test` runs the tests. They use local stand-ins for every service, so they cost nothing.
