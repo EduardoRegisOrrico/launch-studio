@@ -2,6 +2,7 @@
 
 Curated SaaS launch & changelog camera grammar mapped directly to `src/kit/` primitives.
 Pick 4–6 recipes per 20–35s video so every scene has distinct visual energy instead of repeating the same static frame.
+Recipe 9 is the exception: it is the structure of a whole video, without cuts.
 
 ---
 
@@ -81,6 +82,54 @@ Pick 4–6 recipes per 20–35s video so every scene has distinct visual energy 
 - **Primitive:** `<OutroCard brand={brand} badge="..." headline="..." subline="..." />`.
 - **Audio:** Land the song's real ending on the outro with `fitMusic({ endingSec, landAt: OUTRO_AT })` + `<AudioBed fit>` and let it ring out. Without a usable ending, fade over the final 30–36 frames. Add `cue("chime")` around outro frame 8.
 - **Hold:** at least 2.5s, so the URL can be read. `OutroCard` keeps a slow push running for its whole length.
+
+---
+
+## 9. One Shape, No Cuts (a whole video, `15–30s` at 60 fps)
+**Use when:** Each step of the story comes out of the one before it. In `src/projects/_example/StarterLaunch.tsx` (960 frames, 16s) a text cursor becomes the Export button, the button splits into three files, one file opens into a scene, and the scene becomes the bar of the logo.
+**Skip it when:** The features don't lead to one another (use recipes 1–8), or the product is shown in recordings. The shape needs the exact position of everything it turns into, so the example draws its whole window in React.
+
+**Take the structure and the helpers, not the look.** The orange, the export window, the board scene, the copy and the triangle are Launch Studio's. Your shape is a part of your product's interface, in its color.
+
+**How the file is organised, top to bottom:**
+- **Clock:** `fitMusic(...).bars` gives `LAND, CLICK, RESULTS, OPEN, TURN, FLATTEN` (frames 99, 219, 339, 459, 579, 699), and `OUTRO_AT` is 760. Every other time is an offset from one of these names, such as `OPEN - 50`.
+- **Tempo:** the offsets assume bars of 120 frames. `BEAT = FPS / 2` is one beat only at 120 BPM; for another song use `FPS * 60 / timing.bpm`. A faster song also makes offsets collide: the Master file is done at `CLICK + 86` (305), and its row already starts to lift at `RESULTS - 36` (303).
+- **Motion helpers:** `mix`, `ramp` (clamped 0 to 1), `ease` (a ramp through `CAMERA_EASE`), `spring` (kit presets at `FPS`), `bump` (0 to 1 to 0). Copy them as they are.
+- **`useLayout()`:** every position the window and the shape share, mostly as `Box`es (centre, width, height) in world pixels: `caret`, `button`, `thumb(i)`, `scene`, `wide`, `tall`, `mark`. `pick()` holds the 16:9 and 9:16 values, so one component serves both entries in `src/registry.ts`.
+- **`useCamera(l)`:** nine stops. `deep = l.wide.w / thumb.w` is the zoom that makes the small picture as wide as the full scene (6.35 in 16:9, 3.46 in 9:16), and `file` aims it at `l.scene`. `clampBounds: false` is an exception to rule 4 below: the push to the button looks past the canvas edge, where there is only `Stage`.
+- **`useProject(camera)`:** turns a world box into a screen box. In `Film`, the window and the pointer are inside the camera's transform. The shape is drawn between them, outside it, at the projected box, so it stays sharp at 6x.
+- **`Orange`:** decides who draws the shape at each moment:
+
+| Frames | The shape is | Drawn by | What changes it |
+|---|---|---|---|
+| 0 to `CLICK` | Text cursor, then button | `Button` | `mix` from `l.caret` to `l.button`, plus `windowRise` so it lands with the window |
+| `CLICK + 6` to `CLICK + 42` | Three drops | `Button` | `clipPath` drains the button; each drop leaves at `dropAt(i)` and falls for `FALL` (20) frames |
+| `CLICK + 28` to `OPEN - 50` | Progress rings and pictures | `Status`, `Thumb` | `rendered(frame, i)`, inside the window |
+| `OPEN - 50` to `FLATTEN` | Picture, 16:9 scene, 9:16 scene | `Card` | The camera, then `turnAt`: height starts 10 frames before width |
+| `FLATTEN + 6` to the end | Bar of the logo | `Card` | `flat` and `slim`. `Outro` draws the triangle; both use `outroPush`, so they stay together |
+
+- **Handovers:** `Thumb` and `Card` both draw `LaunchScene`, which takes any `box`. They swap at `OPEN - 50`, after the file's badge has scaled away. For a new step, write one component like this and use it on both sides of the swap.
+- **`LaunchScene`:** two layouts, written at widths 1320 and 462. `across()` mixes them by `turn.narrow`, `down()` by `turn.rise`. The title has fixed `<br />`s, because automatic wrapping would jump during the turn.
+- **`Line`:** captions outside the camera. Each part has its own `at`; `ARRIVALS` holds the four ways letters come in.
+- **Measure again for your video:** `l.caret` (it sits after this headline's last letter), `pick(770, 1190)` in `Hook` (where the window starts pushing the headline), the `#ffffff` text on the shape, and the logo numbers in `Card` and `Outro` (a 176×26 bar in a 240 box, from `logo-mark.svg`).
+
+**60 fps:**
+- `pnpm new:video` writes 30: `const FPS` in the component and `fps` in each `src/registry.ts` entry. Export one constant, like `STARTER_LAUNCH_FPS`, and use it in all of them.
+- Pass `fps: FPS` to `fitMusic`. The default is the timing file's 30, and forgetting it gives no error: these bars would start at 9, 70, 130.
+- Springs keep their length in seconds (`smooth` is 99% there after 37 frames). Values counted in frames don't: `delay`, `wordStagger`, `AudioBed` fades, and the frame counts in recipes 1–8. Double those.
+- Slow moves tick. Moving down 0.1 px per frame, plain text and a box placed with `left`/`top` stand still for nine frames, then jump a whole pixel. `SMOOTH_TEXT` cuts the text's jumps to about a quarter pixel. `floating(box)` moves a box on every frame; multiply lengths inside it by `FINE` (8). `placed(box)` is the plain version, used for the fast drops.
+
+**Cues in `SOUNDS`:**
+- **Time:** a cue uses the same constant as its picture: `dropAt(i) + FALL` is a drop landing, `file.done` a check appearing. `click` and `pop` peak within 2 ms, so they go on the event's own frame.
+- **Whoosh:** the file lasts 320 ms and peaks at 139 ms, 8 frames in at 60 fps (4 at 30). So `cue frame = frame that should be loudest - 8`. `cue("whoosh")(OPEN - 34)` starts at 425 and peaks at 433, in the dive; the others peak at 81, 581 and 721.
+- **Volume:** palette level × cue volume × `10 ** ((musicDb(at) + 22) / 20)`, at most 1. `musicDb` is `music.levelDb(frame) + 20 * Math.log10(MUSIC_VOLUME)`. At `CLICK` that is -29.4 dB, so the click plays at 1.33 × 0.43 = 0.57. `musicDb` ignores `duckingRanges`.
+- **Music:** `fitMusic` starts the song 20 frames in and skips 24s at `TURN`, the phrase start closest to `jumpNear`, so the hit at 37s lands on `OUTRO_AT`.
+
+**Verify:** `pnpm typecheck`, then `pnpm audit:video <Id>` and `<Id>Vertical`.
+- **Moves:** a strip covers only a quarter of a second at 60 fps. Give each change its own range: `--frames 400-470` prints the dive as `motion-f429.png`.
+- **Handovers:** the sheets show two frames per second and step over them. Compare stills from both sides: `pnpm still src/index.ts <Id> out/f408.png --frame=408`, then 409.
+- **Cursor:** a still of frame 0 in both formats shows whether `l.caret` still follows the headline.
+- **Sound:** the audit measures loudness, clipping and gaps, not sync. Check sync with the whoosh formula above.
 
 ---
 

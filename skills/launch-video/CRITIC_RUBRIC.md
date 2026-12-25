@@ -20,7 +20,7 @@ It prints measured problems and writes labelled contact sheets of the whole vide
 
 ## Lens 2 — Motion, Transitions & Pacing
 - [ ] **Product on screen <= 3.0s** (`<= 90f` at 30fps) unless the user requested a longer cinematic teaser.
-- [ ] **Transition craft** — scenes use intentional transitions (`zoomBlur`, `whipPan`, `blurDissolve`, or beat-locked hard cuts) rather than repetitive plain opacity fades.
+- [ ] **Transition craft** — scenes use intentional transitions (`zoomBlur`, `whipPan`, `blurDissolve`, or beat-locked hard cuts) rather than repetitive plain opacity fades. A one-shape video (recipe 9) has none: the shape carries every change.
 - [ ] **Zero dead air** — no static unchanged frame longer than ~1.2s (subtle camera push/drift, cursor action, or UI update keeps momentum). Loading states in recordings are sped up or cut.
 - [ ] **Strips** — in every `motion-fN.png`, the move eases in and out and the blur follows its direction; no single frame jumps.
 - [ ] **Zero CSS animations** — grep the video folder to confirm no `transition:`, `@keyframes`, or Tailwind `animate-*` leaked in.

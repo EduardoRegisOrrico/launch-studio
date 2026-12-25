@@ -22,7 +22,7 @@ With the `launch-studio` MCP server connected, `studio_status` returns the same 
 
 - **Brand presets:** `src/brands/<project>.ts`
 - **Motion kit:** `src/kit/` (`Stage`, `DeviceFrame`, `CameraRig`, `CapturedDemo`, `EditedVideo`, `Spotlight`, `CalloutPath`, `KineticHeadline`, `FeatureBadge`, `CursorLayer`, `CaptionTrack`, `CaptionBar`, `SyncedCaptions`, `OutroCard`, `AudioBed`, `SfxTrack`, `createEdit`, `tightenCapture`, `fitMusic`, `useFormat`, `zoomBlur`, `whipPan`, `blurDissolve`, `useBeatPulse`, `cueFrame`, `SPRINGS`)
-- **Worked example:** `src/projects/_example/StarterLaunch.tsx`. Read it before building: one finished video in both formats, cut to the music. A text cursor becomes a button, three files, a scene and the bar of the logo
+- **Worked example:** `src/projects/_example/StarterLaunch.tsx`. Read it before building: one finished video in both formats, cut to the music. A text cursor becomes a button, three files, a scene and the bar of the logo (recipe 9 explains how)
 - **More motion blocks:** the `@remocn` registry in `components.json` (`pnpm dlx shadcn@latest add @remocn/<component>`)
 - **Shot recipes and review checklist:** read [SHOT_RECIPES.md](./SHOT_RECIPES.md) before designing scenes and [CRITIC_RUBRIC.md](./CRITIC_RUBRIC.md) before exporting
 - **Videos:** `src/projects/<project>/<slug>/`
@@ -109,6 +109,8 @@ Read [SHOT_RECIPES.md](./SHOT_RECIPES.md) and show a short shot list **before wr
 | 1. Hook | Kinetic Hook Opener | 0.0–2.0s (`bar:1`) | 60f | ... | ... | `zoomBlur("in")` |
 | 2. Product | Click-Zoom Action Shot | 2.0–10.0s (`bar:2`–`bar:6`) | 240f | ... | ... | `whipPan("left")` |
 | ... | ... | ... | ... | ... | ... | ... |
+
+For a story where each step causes the next, consider **recipe 9, One Shape, No Cuts**.
 
 ### Non-Negotiable Quality Rules
 - **Product on screen within 3 seconds** (`<= 90f` at 30fps), unless the user asked for a longer cinematic film.

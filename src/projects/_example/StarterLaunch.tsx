@@ -42,7 +42,7 @@ const OUTRO_AT = 760;
 export const STARTER_LAUNCH_DURATION = OUTRO_AT + 200;
 
 const MUSIC_VOLUME = 0.31;
-// 37 s is the song's last hit. Bars land on 100, 220, 340, 460, 580 and 700.
+// 37 s is the song's last hit. Bars land on 99, 219, 339, 459, 579 and 699.
 const music = fitMusic(timing, { endingSec: 37, landAt: OUTRO_AT, jumpNear: 460, fps: FPS });
 const musicDb = (frame: number) => music.levelDb(frame) + 20 * Math.log10(MUSIC_VOLUME);
 const [LAND, CLICK, RESULTS, OPEN, TURN, FLATTEN] = music.bars;
