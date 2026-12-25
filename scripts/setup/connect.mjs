@@ -15,7 +15,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { getAccount } from "../lib/accounts.mjs";
-import { ROOT, StudioError, parseArgs, runMain, widenPath } from "../lib/studio.mjs";
+import { ROOT, StudioError, parseArgs, quote, runMain, widenPath } from "../lib/studio.mjs";
 import { confirm, interactive } from "./ask.mjs";
 
 const NAME = "launch-studio";
@@ -104,8 +104,6 @@ export const AGENTS = {
     note: "Restart Claude Desktop to load it. A chat app also needs access to the studio folder to write scenes; Claude Code, Codex and Cursor already have it.",
   },
 };
-
-const quote = (arg) => (/^[\w@%+=:,./-]+$/.test(arg) ? arg : `'${arg.replaceAll("'", `'\\''`)}'`);
 
 /** Adds one entry to an agent's JSON settings and leaves everything else in the file as it was. */
 export function planFile(file, { path: keys, entry }, name) {

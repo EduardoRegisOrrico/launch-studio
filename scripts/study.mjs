@@ -15,7 +15,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { measureSound, readGrid, readPictures, runs, writeSheet } from "./lib/frames.mjs";
-import { ROOT, StudioError, parseArgs, runMain, widenPath } from "./lib/studio.mjs";
+import { ROOT, StudioError, parseArgs, quote, runMain, widenPath } from "./lib/studio.mjs";
 
 const USAGE = "Usage: pnpm study:video <video file> [--out <dir>]";
 const MAX_SECONDS = 180;
@@ -59,7 +59,7 @@ function probe(file) {
   if (!(seconds > 0)) throw new StudioError(`${path.basename(file)} is a picture, not a video.`);
   if (seconds > MAX_SECONDS) {
     throw new StudioError(
-      `${path.basename(file)} is ${Math.round(seconds)} seconds long, and this studies up to ${MAX_SECONDS}. Cut out the part you mean first, here the first minute: ffmpeg -ss 0 -t 60 -i "${file}" part.mp4`,
+      `${path.basename(file)} is ${Math.round(seconds)} seconds long, and this studies up to ${MAX_SECONDS}. Cut out the part you mean first, here the first minute: ffmpeg -ss 0 -t 60 -i ${quote(file)} part.mp4`,
     );
   }
   // Phones store upright video on its side, with a note to turn it.

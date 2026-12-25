@@ -12,6 +12,9 @@ export const SLUG = /^[a-z0-9][a-z0-9-]*$/;
 /** An error whose message is meant for the person. The CLI prints it without a stack trace. */
 export class StudioError extends Error {}
 
+/** A value as one word of a shell command that is printed for someone to copy, whatever is in it. */
+export const quote = (arg) => (/^[\w@%+=:,./-]+$/.test(arg) ? arg : `'${arg.replaceAll("'", `'\\''`)}'`);
+
 export const relative = (file) => path.relative(ROOT, file) || ".";
 
 /**

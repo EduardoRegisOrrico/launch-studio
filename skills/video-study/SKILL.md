@@ -25,7 +25,7 @@ STUDIO="$(cd "$(realpath "<folder of this skill>")/../.." && pwd)"
 ## 2. Run it
 
 ```bash
-pnpm study:video "<path to the video>"
+pnpm study:video '<path to the video>'
 ```
 
 It writes `study.md`, `study.json` and pictures to `out/study/<name>/`, which Git ignores. `--out <dir>` picks another folder.
@@ -33,7 +33,7 @@ It writes `study.md`, `study.json` and pictures to `out/study/<name>/`, which Gi
 It takes films of up to 3 minutes. For a longer one, cut out the part the person means and study that. This takes 30 seconds, starting at second 60:
 
 ```bash
-ffmpeg -ss 60 -t 30 -i "<path to the video>" part.mp4
+ffmpeg -ss 60 -t 30 -i '<path to the video>' part.mp4
 ```
 
 ## 3. Open every picture it lists

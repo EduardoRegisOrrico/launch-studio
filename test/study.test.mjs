@@ -82,6 +82,17 @@ test("studies an upright film without sound, and draws its dissolve", () => {
   assert.equal(pngWidth(path.join(dir, "changes-1.png")), 8 * 136 + 9 * 8);
 });
 
+test("a file name cannot add a command to the line it prints", () => {
+  const file = studio.at("it's $(touch ran) `touch ran`; touch ran.mp4");
+  ffmpeg(...lavfi("color=red:s=32x32:r=5:d=181"), file);
+  const { output } = study(file);
+  const command = output.match(/ffmpeg (-ss .* part\.mp4)/)[1];
+  // The shell must hand the name over as it is, and run nothing in it.
+  const words = execFileSync("sh", ["-c", `printf '%s\\n' ${command}`], { cwd: studio.root, encoding: "utf8" }).trim().split("\n");
+  assert.deepEqual(words, ["-ss", "0", "-t", "60", "-i", file, "part.mp4"]);
+  assert.equal(fs.existsSync(studio.at("ran")), false);
+});
+
 test("explains what is wrong with a file it can't study, and writes nothing", () => {
   fs.writeFileSync(studio.at("notes.mp4"), "not a video");
   ffmpeg(...lavfi("sine=d=1"), studio.at("song.wav"));
