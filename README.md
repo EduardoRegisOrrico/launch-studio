@@ -131,7 +131,7 @@ Agents write scenes by editing files in this folder. Coding agents already can. 
 
 The best launch videos start from good examples. We recommend [Lowkey](https://lowkey.so/), a library of product launch films broken down into hook, demo, proof and call to action. Pick 3 or 4 that fit your product and give your agent the links:
 
-> Make a 20 second launch video for this project with Launch Studio, in this project's own design. Use these as references for pacing and structure: <links>
+> Make a 20 second launch video for this project with Launch Studio, in this project's own design. Use these as references for pacing and structure: (your links)
 
 Do you have a video you like as a file? Tell your agent "make mine feel like this" and give it the path. It measures the pace, the changes and the sound, and uses them with your own design.
 
