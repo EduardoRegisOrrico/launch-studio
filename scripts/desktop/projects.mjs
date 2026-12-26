@@ -31,8 +31,8 @@ const PICTURE = /\.(png|jpe?g|webp|svg)$/i;
 const FONT = /\.(woff2?|ttf|otf)$/i;
 const WORDS = /(^|\/)(messages|locales?|i18n|translations|lang)\/.*\.(json|ts|ya?ml)$/i;
 const SCREEN = /\.(tsx|jsx|vue|svelte|astro|html|swift|kt|dart|erb|php)$/i;
-/** Files that may hold keys. They are never read, whoever asks. */
-const PRIVATE = /(^|\/)(\.env(?!\.example)[^/]*|[^/]*\.(pem|key|p12|pfx|keystore|jks)|id_(rsa|dsa|ecdsa|ed25519)[^/]*|credentials[^/]*|service-?account[^/]*\.json|secrets?\.[^/]+|\.npmrc|\.netrc)$/i;
+/** Hidden files, and files that may hold keys. They are never read, whoever asks. */
+const PRIVATE = /(^|\/)(\.[^/]*|[^/]*\.env(\.[^/]*)?|[^/]*\.(pem|key|p8|p12|pfx|ppk|keystore|jks|kdbx|tfvars|tfstate)(\.[^/]*)?|id_(rsa|dsa|ecdsa|ed25519)[^/]*|([^/]*[-_.])?(credentials[^/]*|secrets?\.[^/]+)|[^/]*(service[-_]?account|firebase-adminsdk)[^/]*\.json)$/i;
 const BINARY = /\.(png|jpe?g|webp|gif|ico|woff2?|ttf|otf|mp[34]|mov|zip|pdf|wasm|lockb|sqlite|db)$/i;
 /** What makes a folder a project, so a chat cannot wander through someone's documents. */
 const MARKERS = [".git", "package.json", "index.html", "pubspec.yaml", "composer.json", "Gemfile", "pyproject.toml", "requirements.txt", "Cargo.toml", "go.mod", "pom.xml", "build.gradle", "build.gradle.kts", "Package.swift", "app.json"];
@@ -58,6 +58,8 @@ export function localPath(value, home = os.homedir()) {
     }
   }
   if (/^~(?=$|[\\/])/.test(asked)) asked = path.join(home, asked.slice(1));
+  // Only looking at a network path makes Windows sign in to that computer, so this comes before anything is opened.
+  if (/^[\\/]{2}/.test(asked)) throw new StudioError(`Launch Studio only opens folders on this computer. ${value} is on another one.`);
   if (!path.isAbsolute(asked)) throw new StudioError(`Give the whole path, such as ~/code/my-app. Got "${value}".`);
   let real;
   try {
@@ -216,7 +218,7 @@ export function projectReader({ key, home } = {}) {
       const texts = await Promise.all(
         paths.map(async (wanted) => {
           const { file, there } = entry(project, wanted);
-          if (PRIVATE.test(file)) return `### ${file}\nThis file can hold keys, so it is never read.`;
+          if (PRIVATE.test(file)) return `### ${file}\nHidden files and files that can hold keys are never read.`;
           if (!there) return `### ${file}\nNot in this project. Use find to look for it.`;
           if (BINARY.test(file)) return `### ${file}\nNot a text file. Pictures and fonts are copied with add_files.`;
           if (project.size(file) > 1_000_000) return `### ${file}\nToo large to read.`;

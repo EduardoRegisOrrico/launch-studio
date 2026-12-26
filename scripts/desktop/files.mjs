@@ -49,7 +49,8 @@ export function identify(bytes) {
   if (starts(bytes, "ID3") || (bytes[0] === 0xff && (bytes[1] & 0xe6) === 0xe2)) return { kind: "audio", type: "audio/mpeg", ext: "mp3" };
   if (starts(bytes, "ftypM4A", 4)) return { kind: "audio", type: "audio/mp4", ext: "m4a" };
   const head = bytes.subarray(0, 2000).toString("utf8").replace(/^\uFEFF/, "").trimStart();
-  if (/^(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*(<!doctype svg[^>]*>\s*)?<svg[\s>]/i.test(head)) return { kind: "image", type: "image/svg+xml", ext: "svg", ...svgSize(head) };
+  // A comment ends at its first "-->" and nowhere else. With more than one way to read it, a file full of comments takes forever.
+  if (/^(<\?xml[^>]*>\s*)?(<!--((?!-->)[\s\S])*-->\s*)*(<!doctype svg[^>]*>\s*)?<svg[\s>]/i.test(head)) return { kind: "image", type: "image/svg+xml", ext: "svg", ...svgSize(head) };
   return null;
 }
 
