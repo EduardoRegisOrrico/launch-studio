@@ -1,0 +1,29 @@
+{
+  "rascunho": {
+    "target": "Example-LaudoRascunho",
+    "fps": 30,
+    "frames": 180,
+    "durationSec": 6,
+    "problems": [
+      {
+        "severity": "polish",
+        "message": "Frame 0 is empty until f16. Feeds use it as the thumbnail: start the first element at a negative delay."
+      },
+      {
+        "severity": "blocker",
+        "message": "Empty screen f57–f74 (1.9–2.47s)."
+      },
+      {
+        "severity": "polish",
+        "message": "Nothing moves for 1.93s at f91–f148 (3.03–4.93s)."
+      }
+    ]
+  },
+  "corrigido": {
+    "target": "Example-LaudoCorrigido",
+    "fps": 30,
+    "frames": 180,
+    "durationSec": 6,
+    "problems": []
+  }
+}

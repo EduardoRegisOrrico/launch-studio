@@ -13,7 +13,7 @@ A [Remotion 4](https://www.remotion.dev) studio for product launch and changelog
 
 ## Layout
 
-- `src/kit/`: motion, camera, beat-sync and audio primitives. `src/projects/_example/StarterLaunch.tsx` is one finished video built with them, in 16:9 and 9:16. Read it first.
+- `src/kit/`: motion, camera, beat-sync and audio primitives. `src/projects/_example/StarterLaunch.tsx` is one finished video built with them, in 16:9 and 9:16. Read it first. `src/projects/_example/laudo/` is a second one, in Portuguese, with its storyboard and the prompts behind it.
 - `src/components/remocn/`: installed `@remocn` blocks. Add more with `pnpm dlx shadcn@latest add @remocn/<component>`.
 - `src/brands/<project>.ts`: `BrandTokens` per product (colors, fonts, mode, logo), copied from that product's own files. Never hardcode a color a token already has.
 - `src/projects/<project>/<slug>/`: one self-contained folder per video.
