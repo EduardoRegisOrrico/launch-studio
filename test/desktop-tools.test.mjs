@@ -97,10 +97,16 @@ test("hidden files and files that can hold keys are not even listed", async () =
   assert.deepEqual(listed.replaceAll("- ", "").split("\n").sort(), shown.sort());
 });
 
-test("a folder on another computer is refused before anything looks at it", (t) => {
-  const look = t.mock.method(fs.realpathSync, "native");
-  for (const asked of ["\\\\another-computer\\share", "//another-computer/share", "\\\\?\\UNC\\another-computer\\share", "file://another-computer/share"]) assert.throws(() => localPath(asked, place.home), StudioError, asked);
+test("on Windows, a folder on another computer is refused before anything looks at it", (t) => {
+  const real = Object.getOwnPropertyDescriptor(process, "platform");
+  Object.defineProperty(process, "platform", { ...real, value: "win32" });
+  t.after(() => Object.defineProperty(process, "platform", real));
+  const look = t.mock.method(fs.realpathSync, "native", () => assert.fail("it was looked at"));
+  const elsewhere = [String.raw`\\server\share`, "//server/share", String.raw`\/server\share`, String.raw`\\?\UNC\server\share`, String.raw`\\.\UNC\server\share`, String.raw`\??\UNC\server\share`, "/??/UNC/server/share", String.raw`\??\C:\code`, "file://server/share", "file:////server/share"];
+  for (const asked of elsewhere) assert.throws(() => localPath(asked, "C:\\Users\\me"), StudioError, asked);
   assert.equal(look.mock.callCount(), 0);
+  assert.throws(() => localPath(String.raw`C:\Users\me\code`, "C:\\Users\\me"));
+  assert.equal(look.mock.callCount(), 1, "a folder on this computer is still opened");
 });
 
 test("a picture full of comments does not stop the studio", () => {
