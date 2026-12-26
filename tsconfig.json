@@ -9,6 +9,7 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "noEmit": true,
+    "allowJs": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
     "baseUrl": ".",
