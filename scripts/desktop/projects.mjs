@@ -58,9 +58,9 @@ export function localPath(value, home = os.homedir()) {
     }
   }
   if (/^~(?=$|[\\/])/.test(asked)) asked = path.join(home, asked.slice(1));
-  // Only looking at a network path makes Windows sign in to that computer, so this comes before anything is opened.
-  if (/^[\\/]{2}/.test(asked)) throw new StudioError(`Launch Studio only opens folders on this computer. ${value} is on another one.`);
-  if (!path.isAbsolute(asked)) throw new StudioError(`Give the whole path, such as ~/code/my-app. Got "${value}".`);
+  // Windows can write the address of another computer in many ways, and only looking at one signs in there. A drive letter is none of them.
+  const isWhole = process.platform === "win32" ? /^[a-z]:[\\/]/i.test(asked) : path.isAbsolute(asked);
+  if (!isWhole) throw new StudioError(`Give the whole path of something on this computer, such as ~/code/my-app. Got "${value}".`);
   let real;
   try {
     real = fs.realpathSync.native(asked);
