@@ -353,7 +353,7 @@ tool(
   "generate_sound",
   {
     title: "Generate a sound effect",
-    description: `Makes one sound effect. The kit already has click, key, pop, chime and whoosh. ${COSTS}`,
+    description: `Makes one sound effect. Look in the free library first: its 157 sounds are listed in src/kit/sfx-library.json and by "pnpm audio:sounds <words>". ${COSTS}`,
     input: { video, name: slug, prompt: z.string().min(1), seconds: z.number().min(0.5).max(22).optional() },
   },
   ({ video: target, name, prompt, seconds }) => script("elevenlabs/cli.mjs", ["sfx", "--out", soundFile(target, name), `--prompt=${prompt}`, ...(seconds ? ["--duration", seconds] : [])]),

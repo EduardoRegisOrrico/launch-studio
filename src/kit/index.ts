@@ -49,7 +49,7 @@ export { useFormat, useViewport, type VideoFormat } from "./format";
 export { KineticHeadline } from "./KineticHeadline";
 export { EASING, fadeInOut, springProgress, SPRINGS } from "./motion";
 export { OutroCard } from "./OutroCard";
-export { cue, SfxTrack, thinKeys, type SfxEvent, type SfxName } from "./sfx";
+export { cue, land, SfxTrack, thinKeys, type LibrarySound, type SfxEvent, type SfxName } from "./sfx";
 export { Spotlight, type SpotlightStop } from "./Spotlight";
 export { Stage } from "./Stage";
 export { SyncedCaptions, type TimedWord } from "./SyncedCaptions";

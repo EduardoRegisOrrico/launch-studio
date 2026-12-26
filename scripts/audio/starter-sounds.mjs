@@ -9,25 +9,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { ROOT, parseArgs, runMain } from "../lib/studio.mjs";
-
-const RATE = 48_000;
-const TAU = Math.PI * 2;
-const midi = (note) => 440 * 2 ** ((note - 69) / 12);
-
-/** Same noise on every run, so the files are reproducible. */
-function noiseFrom(seed) {
-  let state = seed;
-  return () => {
-    state = (state * 1664525 + 1013904223) >>> 0;
-    return state / 2 ** 31 - 1;
-  };
-}
-
-function render(seconds, sample) {
-  const out = new Float32Array(Math.round(seconds * RATE));
-  for (let i = 0; i < out.length; i++) out[i] = sample(i / RATE, i);
-  return out;
-}
+import { RATE, TAU, fadeOut, midi, noiseFrom, render, wav } from "./synth.mjs";
 
 /** Brings a sound to a mean level in dB, then rounds off peaks above -1 dB. */
 function level(samples, meanDb) {
@@ -36,8 +18,6 @@ function level(samples, meanDb) {
   const ceiling = 10 ** (-1 / 20);
   return samples.map((x) => ceiling * Math.tanh((x * gain) / ceiling));
 }
-
-const fadeOut = (t, end, length = 0.01) => Math.min(1, Math.max(0, (end - t) / length));
 
 /** A knock on wood: a few short resonances and a tiny scrape at the start. */
 function knock({ seconds, pitch, decay, seed }) {
@@ -179,25 +159,6 @@ function reverb(send, ...sides) {
 }
 
 // ---------------------------------------------------------------- Files
-
-function wav(channels) {
-  const frames = channels[0].length;
-  const data = Buffer.alloc(44 + frames * channels.length * 2);
-  data.write("RIFF", 0);
-  data.writeUInt32LE(data.length - 8, 4);
-  data.write("WAVEfmt ", 8);
-  data.writeUInt32LE(16, 16);
-  data.writeUInt16LE(1, 20);
-  data.writeUInt16LE(channels.length, 22);
-  data.writeUInt32LE(RATE, 24);
-  data.writeUInt32LE(RATE * channels.length * 2, 28);
-  data.writeUInt16LE(channels.length * 2, 32);
-  data.writeUInt16LE(16, 34);
-  data.write("data", 36);
-  data.writeUInt32LE(data.length - 44, 40);
-  for (let i = 0; i < frames; i++) channels.forEach((channel, c) => data.writeInt16LE(Math.round(Math.max(-1, Math.min(1, channel[i])) * 32767), 44 + (i * channels.length + c) * 2));
-  return data;
-}
 
 /** Mean levels match what src/kit/sfx.tsx is calibrated for. */
 const SOUNDS = {

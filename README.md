@@ -169,7 +169,9 @@ pnpm audio:music --out public/projects/my-app/summer-launch/bg.mp3 --prompt "cal
 pnpm audio:beats public/projects/my-app/summer-launch/bg.mp3   # works with any song
 ```
 
-These commands spend credits as soon as they run. The same request to the same file is free: results are cached next to it. The starter sounds and the example's song are built from math by `scripts/audio/starter-sounds.mjs`, so you can use them anywhere.
+These commands spend credits as soon as they run. The same request to the same file is free: results are cached next to it.
+
+**157 sounds are already here, free.** Real mice, keyboards and switches, paper, coins and cameras, plus whooshes, hits, risers, logo endings and rain: 692 takes in `public/sfx/library/`. Open `public/sfx/index.html` in your browser to hear them, or run `pnpm audio:sounds mouse` to find one. All of them are CC0: use them anywhere, with no credit needed. Their sources are in [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ### Clips
 

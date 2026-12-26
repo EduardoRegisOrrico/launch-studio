@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Launch Studio sounds</title>
+<!-- Made by scripts/audio/library.mjs --build from scripts/audio/library.html. -->
+<style>
+  :root { color-scheme: light dark; --page: light-dark(#fafaf9, #131312); --text: light-dark(#1c1b1a, #edecea); --quiet: light-dark(#66635f, #a09d98); --line: light-dark(#e4e2de, #2b2a28); --key: light-dark(#fff, #1f1e1d); --on: light-dark(#c2410c, #fb923c); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1 { margin: 0 0 4px; font-size: 26px; line-height: 1.2; letter-spacing: -0.02em; }
+  p { margin: 0; color: var(--quiet); text-wrap: pretty; }
+  .find { position: sticky; top: 0; z-index: 1; padding: 16px 0; background: var(--page); }
+  input { width: 100%; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--key); color: inherit; font: inherit; font-size: 16px; }
+  h2 { margin: 28px 0 0; font-size: 17px; text-transform: capitalize; }
+  ul { margin: 10px 0 0; padding: 0; list-style: none; }
+  li { display: grid; grid-template-columns: 160px minmax(220px, 1fr) minmax(0, 420px); gap: 4px 16px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+  .name { justify-self: start; padding: 0; border: 0; background: none; color: inherit; font: 600 14px/1.5 ui-monospace, Menlo, monospace; text-align: left; cursor: copy; }
+  .name:hover { color: var(--on); }
+  small { display: block; font-size: 12px; opacity: 0.8; }
+  .takes { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+  .take { min-width: 40px; height: 36px; border: 1px solid var(--line); border-radius: 8px; background: var(--key); color: inherit; font: 500 14px system-ui, sans-serif; font-variant-numeric: tabular-nums; cursor: pointer; }
+  .take:hover, .take.playing { border-color: var(--on); color: var(--on); }
+  .take.playing { box-shadow: inset 0 0 0 1px var(--on); }
+  :focus-visible { outline: 2px solid var(--on); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  @media (max-width: 640px) { li { grid-template-columns: 1fr; } .takes { justify-content: flex-start; } .take { min-width: 44px; height: 44px; } }
+</style>
+<main>
+  <h1>Launch Studio sounds</h1>
+  <p id="sum"></p>
+  <div class="find"><input id="find" type="search" placeholder="Find a sound: glass, whoosh, bell, paid" aria-label="Find a sound"></div>
+  <div id="list"></div>
+  <p id="none" hidden>No sound matches.</p>
+</main>
+<script>
+/*DATA*/
+const list = document.querySelector("#list");
+const add = (parent, tag, props = {}) => parent.appendChild(Object.assign(document.createElement(tag), props));
+const files = Object.values(SOUNDS).reduce((sum, { takes }) => sum + takes.length, 0);
+document.querySelector("#sum").textContent = `${Object.keys(SOUNDS).length} sounds in ${files} takes. Press a number to hear a take, or a name to copy its code.`;
+
+let playing;
+function stop() {
+  if (!playing) return;
+  playing.audio.pause();
+  playing.button.classList.remove("playing");
+  playing = undefined;
+}
+function play(button, name, take) {
+  const again = playing?.button === button && playing.audio.duration > 3;
+  stop();
+  if (again) return;
+  const { group, takes } = SOUNDS[name];
+  const audio = new Audio(`library/${takes[take].file}`);
+  // Every sound is brought to about the same loudness here, so a choice is about character.
+  audio.volume = Math.min(1, 10 ** ((-20 - GROUPS[group].target) / 20) * takes[take].level);
+  playing = { audio, button };
+  button.classList.add("playing");
+  audio.onended = () => playing?.audio === audio && stop();
+  audio.play();
+}
+
+for (const [group, { about }] of Object.entries(GROUPS)) {
+  const section = add(list, "section");
+  add(section, "h2", { textContent: group });
+  add(section, "p", { textContent: about });
+  const rows = add(section, "ul");
+  for (const [name, sound] of Object.entries(SOUNDS).filter(([, entry]) => entry.group === group)) {
+    const row = add(rows, "li");
+    row.dataset.words = `${name} ${group} ${about} ${sound.about}`.toLowerCase();
+    const label = add(row, "button", { className: "name", textContent: name, title: "Copy the code" });
+    label.onclick = async () => {
+      await navigator.clipboard.writeText(`cue("${name}")`);
+      label.textContent = "Copied";
+      setTimeout(() => (label.textContent = name), 900);
+    };
+    const use = add(row, "p", { textContent: sound.about });
+    add(use, "small", { textContent: `From ${[...new Set(sound.takes.map(({ from }) => from))].join(" and ")}` });
+    const takes = add(row, "div", { className: "takes" });
+    sound.takes.forEach(({ seconds, from }, take) => {
+      const button = add(takes, "button", { className: "take", textContent: take + 1, title: `${seconds.toFixed(2)} s, ${from}` });
+      button.setAttribute("aria-label", `Play ${name}, take ${take + 1}`);
+      button.onclick = () => play(button, name, take);
+    });
+  }
+}
+document.querySelector("#find").oninput = ({ target }) => {
+  const words = target.value.toLowerCase().split(/\s+/).filter(Boolean);
+  for (const row of list.querySelectorAll("li")) row.hidden = !words.every((word) => row.dataset.words.includes(word));
+  for (const section of list.children) section.hidden = !section.querySelector("li:not([hidden])");
+  document.querySelector("#none").hidden = Boolean(list.querySelector("li:not([hidden])"));
+};
+</script>
+</html>

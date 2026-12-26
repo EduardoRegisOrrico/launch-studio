@@ -25,7 +25,8 @@ const COMMANDS = {
     export: ["Final files: export <VideoId> out/<project> <posterFrame>", node("export-variants.mjs")],
     clean: ["Delete temporary recordings and renders", node("clean-media.mjs")],
   },
-  "Sound (ElevenLabs)": {
+  "Sound (voice, music and sfx use ElevenLabs)": {
+    sounds: ["Find a free sound of the studio: sounds glass", node("audio/library.mjs")],
     voices: ["List the voices in your account", node("elevenlabs/cli.mjs", "voices")],
     voice: ['Narration: voice --out <file.mp3> --text "..." --voice <id>', node("elevenlabs/cli.mjs", "tts")],
     music: ['Music: music --out <file.mp3> --prompt "..." --seconds 30', node("elevenlabs/cli.mjs", "music")],

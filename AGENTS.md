@@ -36,6 +36,7 @@ A [Remotion 4](https://www.remotion.dev) studio for product launch and changelog
 | `pnpm media:clean` | Deletes temporary MP4s of **every** video. Keeps `generated/` |
 | `pnpm capture:demo --script <file.json> --out <file.mp4>` | Records a web app at 2x with cursor, clicks and zoom cues (`--init` makes a template) |
 | `pnpm audio:voices` / `audio:tts` / `audio:music` / `audio:sfx` | ElevenLabs. They spend credits as soon as they run. The same request to the same `--out` is free |
+| `pnpm audio:sounds [words]` | Finds a sound in the free library: 157 sounds in 692 takes, played with `cue("mouse-click")(frame)`. Look here before `audio:sfx` |
 | `pnpm audio:beats <file.mp3> [--bpm N]` | Beat map of any song, for `cueFrame()` and `fitMusic()` |
 | `pnpm clip:models` / `clip:generate` / `clip:add` | AI clips. `clip:generate` only prints the price until `--approve-usd` is given |
 | `pnpm test` | Tests, against local stand-ins. Costs nothing |

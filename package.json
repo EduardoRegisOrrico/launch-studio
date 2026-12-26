@@ -23,6 +23,7 @@
     "audio:sfx": "node scripts/elevenlabs/cli.mjs sfx",
     "audio:sfx-pack": "node scripts/elevenlabs/cli.mjs sfx-pack",
     "audio:music": "node scripts/elevenlabs/cli.mjs music",
+    "audio:sounds": "node scripts/audio/library.mjs",
     "audio:beats": "node scripts/audio/beats.mjs",
     "capture:demo": "node scripts/capture/cli.mjs",
     "clip:models": "node scripts/clips/models.mjs",

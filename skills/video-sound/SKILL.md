@@ -24,11 +24,11 @@ STUDIO="$(cd "$(realpath "<folder of this skill>")/../.." && pwd)"
 | | Free, no account | With the person's ElevenLabs account | From the person |
 |---|---|---|---|
 | Music | `public/projects/example/starter-song.mp3`: 120 BPM, 42 s, last hit at 37 s | `pnpm audio:music --out <file.mp3> --prompt "..." --seconds 40` | Any track they have the rights to |
-| Effects | The palette in `public/sfx/` | `pnpm audio:sfx --out <file.mp3> --prompt "..." --duration 0.6` | A file, played with `<SfxCue>` |
+| Effects | The palette and the library in `public/sfx/`: `pnpm audio:sounds <words>` | `pnpm audio:sfx --out <file.mp3> --prompt "..." --duration 0.6` | A file, played with `<SfxCue>` |
 | Voice | | `pnpm audio:tts`, after a yes to the script | Their own recording |
 
 - `audio:music`, `audio:sfx` and `audio:tts` have no price step and spend at once. Running the same request again is free **only for the same `--out`**. Another file name, or one changed word, pays again, and `--force` pays for a new take. The MCP tools are `generate_music` (which also maps the beats), `generate_sound` and `generate_voice`.
-- `node scripts/audio/starter-sounds.mjs` rebuilds missing starter sounds from math, so they carry nobody's license. Skip `audio:sfx-pack`: nothing in the kit plays its files.
+- `node scripts/audio/starter-sounds.mjs` rebuilds missing starter sounds from math. The library is CC0 recordings and effects, listed in `THIRD_PARTY.md`: free for any video, no credit needed. Skip `audio:sfx-pack`: nothing in the kit plays its files.
 - **A trending song is not free for a product's account.** TikTok tells businesses to use its [Commercial Music Library](https://ads.tiktok.com/help/article/commercial-music-library?lang=en), and Meta forbids music for commercial purposes without the [right licenses](https://www.facebook.com/legal/music_guidelines).
 - Ask for a song a few seconds longer than the video. `fitMusic` needs the last hit to come after the outro starts, and stops with an error when it doesn't.
 
@@ -94,11 +94,38 @@ The example video has 15 cues in 16 s, never two on the same frame.
 | `chime` | 720 ms | after 94 ms | -18.1 dB | 0.19 | 0.06 |
 | `whoosh` | 320 ms | after 139 ms | -16.7 dB | 0.20 | 0.07 |
 
+**The library** has 157 more sounds in 692 takes, already leveled for `<SfxTrack>`. `pnpm audio:sounds` lists them, and `public/sfx/index.html` plays them in a browser. Send the person there when the choice is a matter of taste.
+
+| Group | For | When a video uses it again |
+|---|---|---|
+| `mouse`, `switches` | Real clicks, taps, light switches, latches, locks | The same take. `mouse-click`, `button-push` and `button-click` take the next one |
+| `keyboard` | Single keys of seven keyboards, people typing | The next key. `typing` is one long recording: pick a take |
+| `pops`, `answers` | Something appears; sent, saved, refused, paid | The same take: a product has one sound for each |
+| `moves`, `hits`, `objects` | Whooshes, impacts, paper, cards, coins | The next take. `whoosh-clean`, `zip` and `hit-cinema` go from light to heavy: pick one |
+| `builds`, `screen`, `endings` | Risers, glitches, counters, logo endings | The same take |
+| `places` | Room, city, rain, a computer's fan | Play them with `<AudioBed>` |
+
+```tsx
+...presses.map(cue("key-laptop")),                   // each press another key
+...rows.map((row) => cue("step")(row.at)),           // each row a note higher
+land("riser-2s")(CUT),                               // grows for 2 s and is strongest on the cut
+cue("hit-deep", 1, 2)(CUT),                          // take 2
+<AudioBed src="sfx/library/places/bed-rain-1.mp3" volume={0.04} />
+```
+
+- `cue` starts a sound on the frame. `land` puts its strongest moment there, so use it for whooshes, risers, `zoom-in` and `reverse-cymbal`.
+- Takes of a "pick" sound are different objects, not variations. Choose one by ear and keep it for the whole video.
+- Pick one mouse and one keyboard, and two or three groups in all. A video that uses everything sounds like a demo of the library.
+- For text that types itself on screen, use a `key-*` sound on the frames where letters appear. `typing` has its own rhythm, so it fits only when no letters are visible.
+- `step`, the stings and the bells have a pitch. Over a song, check that they do not clash.
+- Levels were calculated from the loudness of each file to sit where the palette sits. Nobody tuned them by ear in a finished video, so listen, and correct with the second argument.
+- To change or add a sound, edit `scripts/audio/sounds.mjs` and build only that one: `node scripts/audio/library.mjs --build mouse-click`. Add only CC0 files, from a repository pinned to a commit, and credit it in `THIRD_PARTY.md`.
+
 - **Always pass `musicDb`** to `<SfxTrack>`. Without it the cues are sized for music at -22 dB RMS. The example song at the default volume plays near -31, so they come out up to 9 dB too loud. Inside a `<Sequence>`, also pass `sceneStart`.
 - `musicDb` does not know about ducking: inside a ducking range, a cue keeps the level that fits the full music. To follow the duck, pass `duckVolume / volume` as the second argument: `cue("click", 0.2 / 0.35)(frame)`.
 - A cue cannot go past volume 1. `click` gets there when the music reaches -24.5 dB, so if clicks vanish in a loud section, lower the music.
 - `<CapturedDemo>` plays its own clicks without `musicDb`. To level them, set `clickSfx={false}` and add `capture.clicks.map((c) => cue("click")(edit.near(c.sec)))` to your own track, plus the scene's first frame.
-- The whoosh peaks 4 frames in at 30 fps, 8 at 60. Put that peak on the fastest frame of the move, not on its start.
+- The palette's `whoosh` peaks 4 frames in at 30 fps, 8 at 60. Put that peak on the fastest frame of the move, not on its start. With a library sound, `land` does it.
 - **A sound of your own:** `<SfxCue src atFrame volume>`. Measure it with `ffmpeg -nostats -i <file> -af astats=measure_perchannel=none -f null - 2>&1 | grep "RMS level"`, take the closest row above, and use `volume = its level × 10 ^ ((its RMS - yours) / 20)`. A whoosh at -12 dB gives 0.20 × 10 ^ (-4.7 / 20) = 0.12. Multiply by `10 ** ((musicDb(frame) + 22) / 20)` to follow the music.
 
 ## 5. Check the mix with numbers
