@@ -64,8 +64,11 @@ async function compileTailwind({ screens, scenes, css }) {
 }
 
 const fontCache = new Map();
-/** The @font-face rules of a Google font. Fonts have different weights, so it asks for fewer until one works. */
-async function googleFont(family) {
+/**
+ * The @font-face rules of a Google font. Fonts have different weights, so it asks for fewer until one works.
+ * `elsewhere` finds the font when Google cannot be reached.
+ */
+async function googleFont(family, elsewhere) {
   if (fontCache.has(family)) return fontCache.get(family);
   let answered = false;
   for (const weights of [":wght@400;500;600;700", ":wght@400;700", ""]) {
@@ -74,8 +77,11 @@ async function googleFont(family) {
         headers: { "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36" },
         signal: AbortSignal.timeout(8000),
       });
-      answered = true;
-      if (!response.ok) continue;
+      if (response.status === 400 || response.status === 404) {
+        answered = true;
+        continue;
+      }
+      if (!response.ok) break; // something on the way said no, not Google
       const css = await response.text();
       fontCache.set(family, css);
       return css;
@@ -83,7 +89,13 @@ async function googleFont(family) {
       break;
     }
   }
-  if (answered) throw new StudioError(`"${family}" is not on Google Fonts. Copy the project's own font file with add_files and list it in brand.fontFiles, or pick the closest Google font and tell the person.`);
+  // Null means there is no such font, and nothing means that place cannot be reached either.
+  const found = answered ? null : await elsewhere?.(family);
+  if (found) {
+    fontCache.set(family, found);
+    return found;
+  }
+  if (found === null) throw new StudioError(`"${family}" is not on Google Fonts. Copy the project's own font file with add_files and list it in brand.fontFiles, or pick the closest Google font and tell the person.`);
   return ""; // No internet: the composition says so and uses a standard font
 }
 
@@ -115,7 +127,11 @@ function removeFolder(dir) {
   } catch {}
 }
 
-export function createRenderer({ folder, cacheDir, log = console }) {
+/**
+ * `browser` is one that is already installed, as Remotion's openBrowser takes it. Without it, Remotion downloads its own.
+ * `builtBundle` is the video code, ready to use.
+ */
+export function createRenderer({ folder, cacheDir, browser: installed = {}, builtBundle = PACKED, fontElsewhere, log = console }) {
   const browsers = new Set();
   let closed = false;
 
@@ -125,8 +141,8 @@ export function createRenderer({ folder, cacheDir, log = console }) {
   const prepare = () => {
     setup ??= (async () => {
       const { ensureBrowser } = await loadRemotion();
-      await ensureBrowser({ logLevel: "error", onBrowserDownload: () => ({ version: null, onProgress: ({ percent }) => (downloaded = percent) }) });
-      if (fs.existsSync(PACKED)) return PACKED;
+      await ensureBrowser({ ...installed, logLevel: "error", onBrowserDownload: () => ({ version: null, onProgress: ({ percent }) => (downloaded = percent) }) });
+      if (fs.existsSync(builtBundle)) return builtBundle;
       const built = path.join(cacheDir, "bundle");
       await buildBundle(built);
       return built;
@@ -172,7 +188,7 @@ export function createRenderer({ folder, cacheDir, log = console }) {
     const [serveUrl, base, { openBrowser, selectComposition }] = await Promise.all([prepare(), filesUrl(), loadRemotion()]);
     const { brand, screens } = storyboard;
     const own = new Set(brand.fontFiles.map(({ family }) => family));
-    const google = await Promise.all([...new Set([brand.headingFont, brand.bodyFont])].filter((family) => !own.has(family)).map(googleFont));
+    const google = await Promise.all([...new Set([brand.headingFont, brand.bodyFont])].filter((family) => !own.has(family)).map((family) => googleFont(family, fontElsewhere)));
     const faces = brand.fontFiles.map(({ family, file, weight }) => `@font-face{font-family:"${family}";src:url("${base}${encodeURIComponent(file)}");font-weight:${weight};font-display:block}`);
     const inputProps = {
       storyboard,
@@ -187,7 +203,7 @@ export function createRenderer({ folder, cacheDir, log = console }) {
       if (text.startsWith("[storyboard] ")) notes.add(text.slice(13).split("\n")[0]);
     };
     const chromiumOptions = { darkMode: brand.mode === "dark" };
-    const browser = await openBrowser("chrome", { chromiumOptions, logLevel: "error" });
+    const browser = await openBrowser("chrome", { ...installed, chromiumOptions, logLevel: "error" });
     browsers.add(browser);
     try {
       const shared = { serveUrl, inputProps, chromiumOptions, puppeteerInstance: browser, onBrowserLog, logLevel: "error" };
