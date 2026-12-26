@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 import { after, before, test } from "node:test";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { StudioError } from "../scripts/lib/studio.mjs";
-import { openFolder } from "../scripts/desktop/files.mjs";
+import { identify, openFolder } from "../scripts/desktop/files.mjs";
 import { localPath, projectReader } from "../scripts/desktop/projects.mjs";
 import { removeLeftovers } from "../scripts/desktop/render.mjs";
 import { createServer } from "../scripts/desktop/tools.mjs";
@@ -87,6 +87,28 @@ test("a project folder is read without its secrets", async () => {
   assert.doesNotMatch(asked.text, /never-show-this/);
   assert.match((await chat.use("read_project", { project: "~/code/basket", find: "lists page" })).text, /app\/lists\/page\.tsx/);
   assert.ok((await chat.use("add_files", { project: "~/code/basket", files: [".env"] })).isError);
+});
+
+test("hidden files and files that can hold keys are not even listed", async () => {
+  const shown = ["package.json", "src/theme.css", "src/env.ts", "src/keyboard.tsx"];
+  const hidden = [".env.local", ".git-credentials", ".pypirc", ".dev.vars", "prod.env", "prod.env.local", "infra/main.tfvars", "infra/terraform.tfstate.backup", "ios/AuthKey_1.p8", "my-service_account.json", "app-firebase-adminsdk-1.json", "aws-credentials.json", "app.secrets.yaml"];
+  for (const file of [...shown, ...hidden]) place.write(`code/keys/${file}`, "x");
+  const listed = await projectReader({ home: place.home }).find("~/code/keys", "");
+  assert.deepEqual(listed.replaceAll("- ", "").split("\n").sort(), shown.sort());
+});
+
+test("a folder on another computer is refused before anything looks at it", (t) => {
+  const look = t.mock.method(fs.realpathSync, "native");
+  for (const asked of ["\\\\another-computer\\share", "//another-computer/share", "\\\\?\\UNC\\another-computer\\share", "file://another-computer/share"]) assert.throws(() => localPath(asked, place.home), StudioError, asked);
+  assert.equal(look.mock.callCount(), 0);
+});
+
+test("a picture full of comments does not stop the studio", () => {
+  const drawing = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 12"></svg>';
+  assert.equal(identify(Buffer.from(`<?xml version="1.0"?>\n<!-- one -->\n<!-- two > - -- -->${drawing}`)).width, 24);
+  const start = performance.now();
+  assert.equal(identify(Buffer.from(`${"<!---->".repeat(29)} nothing drawn here`)), null);
+  assert.ok(performance.now() - start < 500);
 });
 
 test("only projects in the person's own folder open", async () => {
