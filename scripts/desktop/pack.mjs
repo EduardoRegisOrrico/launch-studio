@@ -22,7 +22,7 @@ const PACKAGES = ["@modelcontextprotocol/sdk", "@remotion/renderer", "react", "r
 /** The part of Remotion that is made for one kind of computer. All of them go in, so there is one file for everyone. */
 const COMPUTERS = ["darwin-arm64", "darwin-x64", "win32-x64-msvc", "linux-x64-gnu", "linux-arm64-gnu"];
 /** Only needed to write code against these packages, not to run them. */
-const LEFT_OUT = ["*.d.ts", "*.d.mts", "*.d.cts", "node_modules/zod/src", "node_modules/.bin", "scripts/desktop/pack.mjs"];
+const LEFT_OUT = ["*.d.ts", "*.d.mts", "*.d.cts", "node_modules/zod/src", "node_modules/.bin", "scripts/desktop/pack.mjs", "scripts/desktop/chat.mjs", "scripts/desktop/chat.md"];
 
 const run = (command, args, cwd) => execFileSync(command, args, { cwd, stdio: ["ignore", "inherit", "inherit"], shell: process.platform === "win32" });
 const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));

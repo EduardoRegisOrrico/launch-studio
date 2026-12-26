@@ -22,7 +22,15 @@ Built on [Remotion](https://www.remotion.dev). Works with Claude Code, Codex, Cu
 
 ## In Claude or ChatGPT, without writing code
 
-Ask for a video in the chat app you already use. Everything runs on your own computer: there is no account to make, and your project goes nowhere except to the chat you are talking to.
+Ask for a video in the chat app you already use. There is no account to make, and your project goes nowhere except to the chat you are talking to. With a computer, everything runs on it. With only a phone, it runs on the computer in the cloud that Claude uses for that chat.
+
+### Only a phone
+
+There is nothing to install. In the Claude app, start a new chat and paste this, with the address of your project:
+
+> Make a launch video for my project with Launch Studio. On the computer you use to run code, download it with `git clone --depth 1 https://github.com/EduardoRegisOrrico/launch-studio`, run `node launch-studio/scripts/desktop/chat.mjs` and follow what it says. My project is https://github.com/me/my-app
+
+The video arrives in the chat. If Claude says it cannot run code, turn on code execution in its settings. For a private project, connect GitHub to Claude first and pick the project in the chat, so Claude can read it there. Send your logo too if it is a picture.
 
 ### Claude Desktop
 

@@ -47,8 +47,8 @@ const list = (files, max) => [...files.slice(0, max).map(({ path: file }) => `- 
 
 const looksLocal = (value) => /^(~|\/|[a-z]:[\\/]|\\\\|file:\/\/)/i.test(value);
 
-/** The real path of something the person named, or an error in plain words. Hidden folders stay closed. */
-export function localPath(value, home = os.homedir()) {
+/** The real path of something the person named, or an error in plain words. Only what is `within` opens, and hidden folders stay closed. */
+export function localPath(value, home = os.homedir(), within = home) {
   let asked = value.trim().replace(/^(["'])(.*)\1$/, "$2");
   if (asked.startsWith("file://")) {
     try {
@@ -68,14 +68,14 @@ export function localPath(value, home = os.homedir()) {
     if (error.code === "EPERM" || error.code === "EACCES") throw new StudioError(`This computer did not let Launch Studio open ${value}. Allow it in the system's privacy settings, or move the folder.`);
     throw new StudioError(`There is nothing at ${value}.`);
   }
-  const inside = path.relative(fs.realpathSync.native(home), real);
+  const inside = path.relative(fs.realpathSync.native(within), real);
   const parts = inside.split(path.sep);
   if (!inside || parts[0] === ".." || path.isAbsolute(inside) || /^(library|appdata)$/i.test(parts[0]) || parts.some((part) => part.startsWith("."))) throw new StudioError(`Launch Studio only opens projects and files in the person's own folder, and nothing hidden. ${value} is not one of them.`);
   return real;
 }
 
-function openLocal(value, home) {
-  const root = localPath(value, home);
+function openLocal(value, home, within) {
+  const root = localPath(value, home, within);
   if (!fs.statSync(root).isDirectory()) throw new StudioError(`${value} is a file. Give the project's folder.`);
   if (!MARKERS.some((name) => fs.existsSync(path.join(root, name)))) throw new StudioError(`${value} does not look like a project: it has no package.json, index.html or similar. Give the folder that has it, or ask the person to put pictures in the Files folder instead.`);
   const files = [];
@@ -158,11 +158,11 @@ async function openGithub(value, key) {
 
 // ----------------------------------------------------------------
 
-export function projectReader({ key, home } = {}) {
+export function projectReader({ key, home, within } = {}) {
   /** GitHub projects stay open for a few minutes, so reading more files does not list them all again. */
   const recent = new Map();
   async function open(value) {
-    if (looksLocal(value.trim())) return openLocal(value, home);
+    if (looksLocal(value.trim())) return openLocal(value, home, within);
     const repo = parseRepo(value);
     const kept = recent.get(repo);
     if (kept && kept.at > Date.now() - 300_000) return kept.project;
@@ -244,7 +244,7 @@ export function projectReader({ key, home } = {}) {
     /** Single files anywhere in the person's own folder, such as a screenshot on the desktop. */
     fetchLoose: (paths) =>
       paths.map((wanted) => {
-        const real = localPath(wanted, home);
+        const real = localPath(wanted, home, within);
         const stat = fs.statSync(real);
         if (!stat.isFile()) throw new StudioError(`${wanted} is a folder. Name the files in it.`);
         if (stat.size > MAX_FILE) throw new StudioError(`${wanted} is larger than ${MAX_FILE / 1e6} MB.`);

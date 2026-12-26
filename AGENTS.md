@@ -20,7 +20,7 @@ A [Remotion 4](https://www.remotion.dev) studio for product launch and changelog
 - `src/registry.ts`: the list of videos. `pnpm new:video` adds to it.
 - `public/brands/<project>/`: logos. `public/projects/<project>/<slug>/`: recordings, screenshots and sound of one video.
 - `bin/launch-studio.mjs`: every command behind `pnpm launch`. `scripts/mcp/`: the MCP server. `scripts/providers/`: Runway and Higgsfield. `scripts/setup/`: accounts and agents.
-- `scripts/desktop/`: the extension for people who use a chat app and write no code. The chat sends a plan as data, `src/components/storyboard/` draws it, and nothing in a plan runs as code. `pnpm desktop:pack` packs it into `out/launch-studio.mcpb`. A coding agent does not need it.
+- `scripts/desktop/`: the extension for people who use a chat app and write no code. The chat sends a plan as data, `src/components/storyboard/` draws it, and nothing in a plan runs as code. `pnpm desktop:pack` packs it into `out/launch-studio.mcpb`. `chat.mjs` gives the same tools to a chat that has its own computer in the cloud and no extensions, such as Claude on a phone. A coding agent does not need either.
 
 ## Commands
 
