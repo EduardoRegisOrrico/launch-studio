@@ -32,7 +32,7 @@ SOFTWARE.
 
 ## Remotion
 
-Installed as a package, not copied here. Remotion has its own license: free for individuals, non-profits and companies of up to 3 people; larger companies need a [company license](https://www.remotion.dev/license).
+Installed as a package, not copied into this repository. The extension for chat apps, `launch-studio.mcpb`, has the unchanged packages inside, with the build of [FFmpeg](https://ffmpeg.org/legal.html) that comes with them. Remotion has its own license: free for individuals, non-profits and companies of up to 3 people; larger companies need a [company license](https://www.remotion.dev/license).
 
 ## Sounds
 

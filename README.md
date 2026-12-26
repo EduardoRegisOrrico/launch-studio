@@ -20,6 +20,42 @@ You describe the video; the agent reads your product, writes a storyboard, build
 
 Built on [Remotion](https://www.remotion.dev). Works with Claude Code, Codex, Cursor, VS Code, Gemini CLI, OpenCode, and any other agent that speaks MCP.
 
+## In Claude or ChatGPT, without writing code
+
+Ask for a video in the chat app you already use. Everything runs on your own computer: there is no account to make, and your project goes nowhere except to the chat you are talking to.
+
+### Claude Desktop
+
+1. Download [launch-studio.mcpb](https://github.com/EduardoRegisOrrico/launch-studio/releases/latest/download/launch-studio.mcpb).
+2. Double-click it and press **Install**. If nothing opens, drag the file into Claude's **Settings > Extensions**.
+3. Ask Claude:
+
+> Make a launch video for my project with Launch Studio. It is at https://github.com/me/my-app
+
+Claude reads the project's design, tells you its plan, shows you pictures of the video, and makes the MP4 when you like them. Videos are saved in `Movies/Launch Studio` on a Mac and `Videos/Launch Studio` on Windows and Linux. The first time, it downloads the browser it draws with.
+
+It works on a Mac, on Windows with an Intel or AMD processor, and on Linux where Claude Desktop does (Ubuntu and Debian). Windows on an ARM processor does not work, because Remotion has no version for it.
+
+### ChatGPT
+
+This needs the ChatGPT desktop app, in a **Codex** or **Work** conversation. Other ChatGPT conversations cannot use programs on your computer. Paste this:
+
+> Add Launch Studio to this app. Download https://github.com/EduardoRegisOrrico/launch-studio/releases/latest/download/launch-studio.mcpb, which is a zip file, and unzip it into a new folder called launch-studio in my home folder. Then add it to your MCP servers with the name launch-studio: the command is node, version 20 or newer, and its argument is the full path of scripts/desktop/start.mjs in that folder. Set its tool_timeout_sec to 180. If this computer has no Node, tell me how to install it from nodejs.org first. Show me the change before you make it.
+
+Restart the app, open a new conversation of the same kind, and ask for a video the same way.
+
+### Where your project is
+
+| Your project | What to do |
+|---|---|
+| A folder on your computer | Say where it is: "it is in Documents/my-app" |
+| Public on GitHub | Paste its address |
+| Private on GitHub, in Claude | Press **+**, then **Add from GitHub**, and pick the project |
+| Private on GitHub, anywhere | Make a [read-only key](https://github.com/settings/personal-access-tokens/new?name=Launch+Studio&expires_in=90&contents=read) for the projects you pick, and paste it in the extension's settings in Claude, or as `LAUNCH_STUDIO_GITHUB_KEY` in the server's settings in ChatGPT. Never paste a key in the chat |
+| No code at all | Ask Claude to open the Files folder, and drop your logo and screenshots in |
+
+The rest of this page is for coding agents, which can change everything in a video and add narration, clips and recordings.
+
 ## Start
 
 You need [Node](https://nodejs.org) 20 or newer, [pnpm](https://pnpm.io/installation) and [ffmpeg](https://ffmpeg.org/download.html). Then:
@@ -125,7 +161,7 @@ The agent gets tools to create brands and videos, render a frame and look at it,
 | `/video-sound` | "The music is too loud", "add sound to this video" |
 | `/video-study` | "Make mine feel like this video", with the file |
 
-Agents write scenes by editing files in this folder. Coding agents already can. A chat app such as Claude Desktop also needs access to the folder.
+Agents write scenes by editing files in this folder, which coding agents already can. For a chat app, use [the extension](#in-claude-or-chatgpt-without-writing-code) instead.
 
 ## Find references first
 
@@ -194,6 +230,7 @@ Clips made anywhere else come in with `pnpm clip:add`. `pnpm media:clean` delete
 | `skills/launch-video/` | The workflow, shot recipes and review checklist |
 | `skills/video-script/`, `skills/video-sound/`, `skills/video-study/` | Words, sound, and how to learn from a reference video |
 | `scripts/`, `bin/` | The commands and the MCP server |
+| `scripts/desktop/`, `src/components/storyboard/` | The extension for chat apps. `pnpm desktop:pack` builds `out/launch-studio.mcpb` |
 
 `pnpm test` runs the tests. They use local stand-ins for every service, so they cost nothing.
 

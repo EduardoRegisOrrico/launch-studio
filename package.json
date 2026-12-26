@@ -31,6 +31,7 @@
     "clip:add": "node scripts/clips/add.mjs",
     "new:video": "node scripts/new-video.mjs",
     "new:brand": "node scripts/new-brand.mjs",
+    "desktop:pack": "node scripts/desktop/pack.mjs",
     "media:clean": "node scripts/clean-media.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --test test/*.test.mjs",
@@ -38,6 +39,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.3",
+    "@remotion/bundler": "4.0.550",
     "@remotion/cli": "4.0.550",
     "@remotion/fonts": "4.0.550",
     "@remotion/google-fonts": "4.0.550",
@@ -45,6 +47,7 @@
     "@remotion/motion-blur": "4.0.550",
     "@remotion/noise": "4.0.550",
     "@remotion/paths": "4.0.550",
+    "@remotion/renderer": "4.0.550",
     "@remotion/tailwind-v4": "4.0.550",
     "@remotion/transitions": "4.0.550",
     "clsx": "^2.1.1",

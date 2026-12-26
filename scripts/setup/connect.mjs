@@ -101,7 +101,7 @@ export const AGENTS = {
         : path.join(process.env.APPDATA ?? home(".config"), "Claude", "claude_desktop_config.json"),
     entry: (server) => (server.url ? null : mcpServers(plainEntry(server))),
     hostedNote: (server) => `Claude Desktop takes hosted servers in its own settings: Customize, Connectors, Add custom connector, ${server.url}`,
-    note: "Restart Claude Desktop to load it. A chat app also needs access to the studio folder to write scenes; Claude Code, Codex and Cursor already have it.",
+    note: "Restart Claude Desktop to load it. A chat app also needs access to the studio folder to write scenes. The Launch Studio extension does not: see \"In Claude or ChatGPT\" in README.md.",
   },
 };
 

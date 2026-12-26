@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pictures of the video</title>
+<style>
+  :root { color-scheme: light; --ink: #1c1917; --soft: #655f5a; --brand: #c93c15; }
+  [data-theme="dark"] { color-scheme: dark; --ink: #f5f1ee; --soft: #b5ada6; --brand: #ff7a50; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 12px; background: transparent; color: var(--ink); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #pictures { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+  #pictures.tall { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+  button { display: block; width: 100%; padding: 0; border: 0; background: none; color: var(--soft); font: inherit; text-align: left; cursor: zoom-in; }
+  button:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; border-radius: 6px; }
+  img { display: block; width: 100%; height: auto; margin-bottom: 4px; border-radius: 6px; }
+  .large { grid-column: 1 / -1; cursor: zoom-out; }
+  .tall .large img { width: auto; max-width: 100%; max-height: 640px; }
+</style>
+</head>
+<body>
+<div id="pictures"></div>
+<script>
+  // Talks to the chat with the MCP Apps protocol: JSON-RPC messages to the parent window.
+  const host = window.parent;
+  const grid = document.getElementById("pictures");
+  const send = (message) => host.postMessage({ jsonrpc: "2.0", ...message }, "*");
+
+  /** Every picture comes right after the text that says when it is. */
+  function show(content = []) {
+    grid.replaceChildren(
+      ...content.flatMap((block, i) => {
+        if (block.type !== "image") return [];
+        const said = content[i - 1]?.type === "text" ? content[i - 1].text : "";
+        const image = document.createElement("img");
+        image.src = `data:${block.mimeType};base64,${block.data}`;
+        image.alt = `The video at ${said}`;
+        image.onload = () => grid.classList.toggle("tall", image.naturalHeight > image.naturalWidth);
+        const button = document.createElement("button");
+        button.onclick = () => button.classList.toggle("large");
+        button.append(image, said.split(" (")[0]);
+        return [button];
+      }),
+    );
+  }
+
+  const look = (context) => {
+    if (context?.theme) document.documentElement.dataset.theme = context.theme;
+  };
+  // Until the chat says which theme it has, and for chats that never do.
+  look({ theme: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light" });
+
+  addEventListener("message", ({ source, data }) => {
+    if (source !== host || data?.jsonrpc !== "2.0") return;
+    if (data.id === 1 && data.result) {
+      look(data.result.hostContext);
+      send({ method: "ui/notifications/initialized", params: {} });
+    }
+    if (data.method === "ui/notifications/tool-result") show(data.params?.content);
+    if (data.method === "ui/notifications/host-context-changed") look(data.params);
+    if (data.method === "ui/resource-teardown" || data.method === "ping") send({ id: data.id, result: {} });
+  });
+  send({ id: 1, method: "ui/initialize", params: { protocolVersion: "2026-01-26", appCapabilities: {}, appInfo: { name: "launch-studio", version: "1" } } });
+  new ResizeObserver(() => send({ method: "ui/notifications/size-changed", params: { width: document.documentElement.scrollWidth, height: document.body.offsetHeight } })).observe(document.body);
+</script>
+</body>
+</html>
