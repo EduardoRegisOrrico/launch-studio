@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -14,6 +15,9 @@ export class StudioError extends Error {}
 
 /** A value as one word of a shell command that is printed for someone to copy, whatever is in it. */
 export const quote = (arg) => (/^[\w@%+=:,./-]+$/.test(arg) ? arg : `'${arg.replaceAll("'", `'\\''`)}'`);
+
+/** Runs npm or npx. On Windows they are scripts, which only start through a shell, so never pass text or a path from someone else. */
+export const runNpm = (command, args, options) => execFileSync(command, args, { ...options, shell: process.platform === "win32" });
 
 export const relative = (file) => path.relative(ROOT, file) || ".";
 

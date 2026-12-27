@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /** The guided start: this computer, accounts, spending limits, agent. Every step can be skipped or run again. */
 import { spawnSync } from "node:child_process";
-import { ACCOUNTS, CLIP_PROVIDERS, hasKeys } from "../lib/accounts.mjs";
+import { ACCOUNTS, CLIP_PROVIDERS, connectorHelp, hasKeys } from "../lib/accounts.mjs";
 import { ROOT, StudioError, loadStudioEnv, localBin, readConfig, runMain, widenPath, writeConfig } from "../lib/studio.mjs";
 import { askForKeys, connectAccount } from "./accounts.mjs";
 import { ask, choose, interactive } from "./ask.mjs";
-import { connectAgent, detectAgents } from "./connect.mjs";
+import { connectAgents } from "./connect.mjs";
 import { checkComputer, hasRenderBrowser, printChecks } from "./doctor.mjs";
 
 async function askDollars(text, fallback) {
@@ -19,7 +19,7 @@ async function askDollars(text, fallback) {
 widenPath();
 await runMain(async () => {
   if (!interactive()) {
-    throw new StudioError("setup asks questions and takes keys, so a person runs it in a terminal: pnpm launch setup\nAn agent can run: pnpm launch doctor, and pnpm launch connect <agent> --yes");
+    throw new StudioError("setup asks questions and takes keys, so a person runs it in a terminal: pnpm launch setup\nAn agent can run: pnpm launch doctor, and pnpm launch connect --yes");
   }
   loadStudioEnv();
 
@@ -37,8 +37,7 @@ await runMain(async () => {
     ]),
   });
 
-  console.log("\n3. Accounts. All optional: videos render without any of them.");
-  const hosted = [];
+  console.log("\n3. Accounts. All optional: videos render without any of them, and there is a free voice.");
   for (const account of Object.values(ACCOUNTS)) {
     const saved = hasKeys(account);
     const how = await choose(`${account.name} makes ${account.makes}.${saved ? " A key is already saved." : ""}`, [
@@ -46,7 +45,7 @@ await runMain(async () => {
       ["key", "Use an API key (the studio generates by itself, billed by the API)"],
       ["connector", "Sign in from my AI agent (uses my plan on their website)"],
     ]);
-    if (how === "connector") hosted.push(account.id);
+    if (how === "connector") console.log(`\n${connectorHelp(account)}`);
     if (how === "key") {
       try {
         console.log(await connectAccount(account.id, askForKeys));
@@ -71,10 +70,8 @@ await runMain(async () => {
     });
   }
 
-  const agents = detectAgents();
-  const agent = await choose("4. Which AI agent should use the studio?", [...agents.map(({ id, name }) => [id, name]), ["none", "None now"]]);
-  if (agent !== "none") await connectAgent(agent, { hosted });
-  else if (hosted.length) console.log(`Later, run: pnpm launch connect <agent> --with ${hosted.join(",")}`);
+  console.log("\n4. Your AI agents");
+  await connectAgents();
 
   console.log("\nSetup finished. To see the example video: pnpm studio");
 });

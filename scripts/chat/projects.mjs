@@ -11,8 +11,6 @@ import { MAX_FILE } from "./files.mjs";
 
 const API = () => process.env.GITHUB_API_BASE ?? "https://api.github.com";
 const RAW = () => process.env.GITHUB_RAW_BASE ?? "https://raw.githubusercontent.com";
-/** Opens GitHub's own form with the right choices made: read only, for 90 days. */
-export const KEY_PAGE = "https://github.com/settings/personal-access-tokens/new?name=Launch+Studio&description=Lets+Launch+Studio+on+my+computer+read+the+projects+I+pick&expires_in=90&contents=read";
 
 const SKIP = /^(node_modules|dist|build|out|vendor|Pods|coverage|DerivedData|target|venv|__pycache__|__snapshots__)$/;
 const SKIPPED = /(^|\/)(node_modules|dist|build|out|vendor|Pods|coverage|DerivedData|target|venv|__pycache__|__snapshots__|\.[^/]+)\//;
@@ -34,7 +32,7 @@ const SCREEN = /\.(tsx|jsx|vue|svelte|astro|html|swift|kt|dart|erb|php)$/i;
 /** Hidden files, and files that may hold keys. They are never read, whoever asks. */
 const PRIVATE = /(^|\/)(\.[^/]*|[^/]*\.env(\.[^/]*)?|[^/]*\.(pem|key|p8|p12|pfx|ppk|keystore|jks|kdbx|tfvars|tfstate)(\.[^/]*)?|id_(rsa|dsa|ecdsa|ed25519)[^/]*|([^/]*[-_.])?(credentials[^/]*|secrets?\.[^/]+)|[^/]*(service[-_]?account|firebase-adminsdk)[^/]*\.json)$/i;
 const BINARY = /\.(png|jpe?g|webp|gif|ico|woff2?|ttf|otf|mp[34]|mov|zip|pdf|wasm|lockb|sqlite|db)$/i;
-/** What makes a folder a project, so a chat cannot wander through someone's documents. */
+/** What makes a folder a project. */
 const MARKERS = [".git", "package.json", "index.html", "pubspec.yaml", "composer.json", "Gemfile", "pyproject.toml", "requirements.txt", "Cargo.toml", "go.mod", "pom.xml", "build.gradle", "build.gradle.kts", "Package.swift", "app.json"];
 const MAX_FILES = 20_000;
 
@@ -47,8 +45,8 @@ const list = (files, max) => [...files.slice(0, max).map(({ path: file }) => `- 
 
 const looksLocal = (value) => /^(~|\/|[a-z]:[\\/]|\\\\|file:\/\/)/i.test(value);
 
-/** The real path of something the person named, or an error in plain words. Only what is `within` opens, and hidden folders stay closed. */
-export function localPath(value, home = os.homedir(), within = home) {
+/** The real path of something the person named, or an error in plain words. */
+export function localPath(value, home = os.homedir()) {
   let asked = value.trim().replace(/^(["'])(.*)\1$/, "$2");
   if (asked.startsWith("file://")) {
     try {
@@ -61,23 +59,18 @@ export function localPath(value, home = os.homedir(), within = home) {
   // Windows can write the address of another computer in many ways, and only looking at one signs in there. A drive letter is none of them.
   const isWhole = process.platform === "win32" ? /^[a-z]:[\\/]/i.test(asked) : path.isAbsolute(asked);
   if (!isWhole) throw new StudioError(`Give the whole path of something on this computer, such as ~/code/my-app. Got "${value}".`);
-  let real;
   try {
-    real = fs.realpathSync.native(asked);
+    return fs.realpathSync.native(asked);
   } catch (error) {
     if (error.code === "EPERM" || error.code === "EACCES") throw new StudioError(`This computer did not let Launch Studio open ${value}. Allow it in the system's privacy settings, or move the folder.`);
     throw new StudioError(`There is nothing at ${value}.`);
   }
-  const inside = path.relative(fs.realpathSync.native(within), real);
-  const parts = inside.split(path.sep);
-  if (!inside || parts[0] === ".." || path.isAbsolute(inside) || /^(library|appdata)$/i.test(parts[0]) || parts.some((part) => part.startsWith("."))) throw new StudioError(`Launch Studio only opens projects and files in the person's own folder, and nothing hidden. ${value} is not one of them.`);
-  return real;
 }
 
-function openLocal(value, home, within) {
-  const root = localPath(value, home, within);
+function openLocal(value, home) {
+  const root = localPath(value, home);
   if (!fs.statSync(root).isDirectory()) throw new StudioError(`${value} is a file. Give the project's folder.`);
-  if (!MARKERS.some((name) => fs.existsSync(path.join(root, name)))) throw new StudioError(`${value} does not look like a project: it has no package.json, index.html or similar. Give the folder that has it, or ask the person to put pictures in the Files folder instead.`);
+  if (!MARKERS.some((name) => fs.existsSync(path.join(root, name)))) throw new StudioError(`${value} does not look like a project: it has no package.json, index.html or similar. Give the folder that has it, or work from pictures the person sends.`);
   const files = [];
   const walk = (dir) => {
     for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
@@ -108,35 +101,33 @@ export function parseRepo(value) {
   return `${match[1]}/${match[2]}`;
 }
 
-async function call(url, { key, accept = "application/vnd.github+json" } = {}) {
+async function call(url) {
   try {
-    return await fetch(url, { headers: { "user-agent": "launch-studio", accept, "x-github-api-version": "2022-11-28", ...(key ? { authorization: `Bearer ${key}` } : {}) }, signal: AbortSignal.timeout(20_000) });
+    return await fetch(url, { headers: { "user-agent": "launch-studio", accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28" }, signal: AbortSignal.timeout(20_000) });
   } catch {
     throw new StudioError("GitHub did not answer. Check the internet connection and try again.");
   }
 }
 
-async function ask(route, key) {
-  const response = await call(`${API()}${route}`, { key });
+async function ask(route) {
+  const response = await call(`${API()}${route}`);
   if (response.ok) return response.json();
   if (response.status === 404) return null;
-  if (response.status === 401) throw new StudioError(`GitHub does not accept the key any more, usually because it ended. The person makes a new one here and pastes it into Launch Studio's settings, never into the chat: ${KEY_PAGE}`);
-  if (response.status === 403 || response.status === 429) throw new StudioError(`GitHub says it was asked too often. Try again in an hour${key ? "" : `, use the project's folder on this computer, or add a key in Launch Studio's settings: ${KEY_PAGE}`}.`);
+  if (response.status === 403 || response.status === 429) throw new StudioError("GitHub says it was asked too often. Try again in an hour, or download the project with git and use its folder.");
   throw new StudioError(`GitHub answered with an error (${response.status}).`);
 }
 
-const notVisible = (repo, key) => `I cannot see ${repo}. Either the address has a mistake or the project is private. For a private project, one of these works:
+const notVisible = (repo) => `I cannot see ${repo}. Either the address has a mistake or the project is private. For a private project, one of these works:
 - If this chat has its own GitHub connector, read the project with that, and ask the person for the logo as a file.
-- If the project is also on this computer, use its folder.
-- ${key ? "The key in Launch Studio's settings does not include this project. The person can add it on GitHub, or make a new key" : "The person makes a key that can only read the projects they pick"}: ${KEY_PAGE}
-  They choose the project, press Generate, and paste the key into Launch Studio's settings in this app. It must never be pasted into the chat.`;
+- If this computer can download it with git, use that folder.
+- If neither works, tell the person how to connect GitHub to this chat, or ask for screenshots and the logo. Never ask for a key.`;
 
-async function openGithub(value, key) {
+async function openGithub(value) {
   const repo = parseRepo(value);
-  const info = await ask(`/repos/${repo}`, key);
-  if (!info) throw new StudioError(notVisible(repo, key));
+  const info = await ask(`/repos/${repo}`);
+  if (!info) throw new StudioError(notVisible(repo));
   const branch = info.default_branch;
-  const listing = await ask(`/repos/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`, key);
+  const listing = await ask(`/repos/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`);
   if (!listing) throw new StudioError(`${repo} is empty.`);
   const files = listing.tree.filter(({ type, mode, path: file }) => type === "blob" && mode !== "120000" && !SKIPPED.test(file) && !PRIVATE.test(file));
   const sizes = new Map(files.map(({ path: file, size }) => [file, size]));
@@ -148,8 +139,8 @@ async function openGithub(value, key) {
     size: (file) => sizes.get(file),
     async download(file) {
       const route = file.split("/").map(encodeURIComponent).join("/");
-      // Without a key, files come from GitHub's file server: its API only answers 60 times an hour.
-      const response = key ? await call(`${API()}/repos/${repo}/contents/${route}?ref=${encodeURIComponent(branch)}`, { key, accept: "application/vnd.github.raw+json" }) : await call(`${RAW()}/${repo}/${encodeURIComponent(branch)}/${route}`);
+      // From GitHub's file server, because its API only answers 60 times an hour.
+      const response = await call(`${RAW()}/${repo}/${encodeURIComponent(branch)}/${route}`);
       if (!response.ok) throw new StudioError(`GitHub answered with an error (${response.status}) for ${file}.`);
       return Buffer.from(await response.arrayBuffer());
     },
@@ -158,15 +149,15 @@ async function openGithub(value, key) {
 
 // ----------------------------------------------------------------
 
-export function projectReader({ key, home, within } = {}) {
+export function projectReader({ home } = {}) {
   /** GitHub projects stay open for a few minutes, so reading more files does not list them all again. */
   const recent = new Map();
   async function open(value) {
-    if (looksLocal(value.trim())) return openLocal(value, home, within);
+    if (looksLocal(value.trim())) return openLocal(value, home);
     const repo = parseRepo(value);
     const kept = recent.get(repo);
     if (kept && kept.at > Date.now() - 300_000) return kept.project;
-    const project = await openGithub(repo, key);
+    const project = await openGithub(repo);
     recent.set(repo, { at: Date.now(), project });
     return project;
   }
@@ -176,14 +167,6 @@ export function projectReader({ key, home, within } = {}) {
   };
 
   return {
-    hasKey: Boolean(key),
-
-    /** The GitHub projects the key can read, most recently changed first. */
-    async list() {
-      const repos = (await ask("/user/repos?sort=pushed&per_page=60", key)) ?? [];
-      return repos.map((each) => `- ${each.full_name}${each.private ? " (private)" : ""}${each.description ? `: ${each.description.slice(0, 160)}` : ""}`).join("\n") || `The key does not include any project. The person can change that on GitHub, or make a new key: ${KEY_PAGE}`;
-    },
-
     /** What someone making a video wants to know first: what it is, how it looks, what is in it. */
     async overview(value) {
       const project = await open(value);
@@ -241,10 +224,10 @@ export function projectReader({ key, home, within } = {}) {
       );
     },
 
-    /** Single files anywhere in the person's own folder, such as a screenshot on the desktop. */
+    /** Single files anywhere on this computer, such as a screenshot the person sent. */
     fetchLoose: (paths) =>
       paths.map((wanted) => {
-        const real = localPath(wanted, home, within);
+        const real = localPath(wanted, home);
         const stat = fs.statSync(real);
         if (!stat.isFile()) throw new StudioError(`${wanted} is a folder. Name the files in it.`);
         if (stat.size > MAX_FILE) throw new StudioError(`${wanted} is larger than ${MAX_FILE / 1e6} MB.`);

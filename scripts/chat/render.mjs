@@ -1,7 +1,4 @@
-/**
- * Turns a saved plan into pictures and finished videos, on this computer. Everything runs inside
- * this process: chat apps start it in a way that cannot start another Node.
- */
+/** Turns a plan into pictures and finished videos, on this computer. */
 import fs from "node:fs";
 import http from "node:http";
 import { createRequire } from "node:module";
@@ -10,16 +7,11 @@ import os from "node:os";
 import path from "node:path";
 import { FPS } from "../../src/components/storyboard/schema.mjs";
 import { SOUNDS } from "../../src/components/storyboard/sounds.mjs";
+import { ffmpeg, hear } from "../lib/ffmpeg.mjs";
 import { ROOT, StudioError } from "../lib/studio.mjs";
 
 const MASTERING = JSON.parse(fs.readFileSync(path.join(ROOT, "scripts/mastering.json"), "utf8"))._default;
-/** The packed version brings the video code ready to use. In a copy of the repository it is built on first use. */
-const PACKED = path.join(ROOT, "bundle");
 const FONTS_BASE = () => process.env.GOOGLE_FONTS_BASE ?? "https://fonts.googleapis.com";
-
-/** Remotion takes a moment to load, and a chat app only waits a few seconds for a tool to start. */
-let remotion;
-const loadRemotion = () => (remotion ??= import("@remotion/renderer"));
 
 /** Builds the video code. Only the sounds it plays go into its public folder, never what else is in this studio's. */
 export async function buildBundle(outDir) {
@@ -99,79 +91,42 @@ async function googleFont(family, elsewhere) {
   return ""; // No internet: the composition says so and uses a standard font
 }
 
-/** Does one thing at a time, in the order they were asked for. */
-const inTurn = () => {
-  let last = Promise.resolve();
-  return (work) => (last = last.then(work, work));
+/** Remotion calls this every time. Only a real download makes progress. */
+const onBrowserDownload = () => {
+  let told = false;
+  return {
+    version: null,
+    onProgress() {
+      if (!told) console.error("Downloading the browser that draws the video. This happens once.");
+      told = true;
+    },
+  };
 };
 
-const WORK = /^render-(\d+)-/;
-/** Work left by a studio that was closed in the middle of a video. One that is still running keeps its own. */
-export function removeLeftovers(cacheDir) {
-  const isRunning = (pid) => {
-    try {
-      return process.kill(pid, 0);
-    } catch (error) {
-      return error.code === "EPERM";
-    }
-  };
-  for (const name of fs.readdirSync(cacheDir)) {
-    const pid = WORK.exec(name)?.[1];
-    if (pid && !isRunning(Number(pid))) removeFolder(path.join(cacheDir, name));
-  }
-}
-/** Windows can hold a file for a moment after it was used. A folder that stays is removed at the next start. */
-function removeFolder(dir) {
-  try {
-    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
-  } catch {}
-}
-
 /**
- * `browser` is one that is already installed, as Remotion's openBrowser takes it. Without it, Remotion downloads its own.
- * `builtBundle` is the video code, ready to use.
+ * `bundle` is the video code, from buildBundle. `browser` is one that is already installed, as Remotion's
+ * openBrowser takes it. Without it, Remotion downloads its own.
  */
-export function createRenderer({ folder, cacheDir, browser: installed = {}, builtBundle = PACKED, fontElsewhere, log = console }) {
-  const browsers = new Set();
-  let closed = false;
-
-  // ---- What has to be there before the first picture
-  let setup;
-  let downloaded = 0;
-  const prepare = () => {
-    setup ??= (async () => {
-      const { ensureBrowser } = await loadRemotion();
-      await ensureBrowser({ ...installed, logLevel: "error", onBrowserDownload: () => ({ version: null, onProgress: ({ percent }) => (downloaded = percent) }) });
-      if (fs.existsSync(builtBundle)) return builtBundle;
-      const built = path.join(cacheDir, "bundle");
-      await buildBundle(built);
-      return built;
-    })().catch((error) => {
-      setup = undefined;
-      log.error(`Setup failed: ${error.stack}`);
-      throw new StudioError("Launch Studio could not download the browser it draws with. Check the internet connection and try again.");
-    });
-    return setup;
-  };
-  /** Waits a while for the setup. False when it needs longer, so that no chat app gives up on the answer. */
-  const ready = async (seconds) => {
-    let timer;
-    const late = new Promise((resolve) => (timer = setTimeout(resolve, seconds * 1000, false)));
+export function createRenderer({ folder, bundle, browser: installed = {}, fontElsewhere }) {
+  async function prepare() {
+    const { ensureBrowser } = await import("@remotion/renderer");
     try {
-      return await Promise.race([prepare().then(() => true), late]);
-    } finally {
-      clearTimeout(timer);
+      await ensureBrowser({ ...installed, logLevel: "error", onBrowserDownload });
+    } catch (error) {
+      throw new StudioError(`Launch Studio could not download the browser it draws with. Check the internet connection and try again.\n${error.message}`);
     }
-  };
+  }
 
   // ---- The page that is drawn reads the person's files here, at an address nobody else knows
   const pass = crypto.randomBytes(18).toString("base64url");
+  /** Sound files of the narration by the name the page asks for. No file of the person can have such a name. */
+  const voice = new Map();
   let server;
   const filesUrl = async () => {
     server ??= new Promise((resolve, reject) => {
       const made = http.createServer((req, res) => {
         const [, given, name] = req.url.split("/");
-        const file = given === pass && name && folder.find(decodeURIComponent(name));
+        const file = given === pass && name && (voice.get(name) ?? folder.find(decodeURIComponent(name)));
         if (!file) return res.writeHead(404).end();
         // A picture is never treated as a page, even when it is an SVG with code in it.
         res.writeHead(200, { "content-type": file.type, "access-control-allow-origin": "*", "cross-origin-resource-policy": "cross-origin", "x-content-type-options": "nosniff", "content-security-policy": "sandbox; default-src 'none'; style-src 'unsafe-inline'" });
@@ -184,8 +139,8 @@ export function createRenderer({ folder, cacheDir, browser: installed = {}, buil
   };
 
   /** Opens the video in a browser, does the work, and closes it again. */
-  async function withVideo(storyboard, format, work) {
-    const [serveUrl, base, { openBrowser, selectComposition }] = await Promise.all([prepare(), filesUrl(), loadRemotion()]);
+  async function withVideo({ storyboard, narration }, format, work) {
+    const [base, { openBrowser, selectComposition }] = await Promise.all([filesUrl(), import("@remotion/renderer"), prepare()]);
     const { brand, screens } = storyboard;
     const own = new Set(brand.fontFiles.map(({ family }) => family));
     const google = await Promise.all([...new Set([brand.headingFont, brand.bodyFont])].filter((family) => !own.has(family)).map((family) => googleFont(family, fontElsewhere)));
@@ -197,6 +152,13 @@ export function createRenderer({ folder, cacheDir, browser: installed = {}, buil
       filesUrl: base,
       pictures: Object.fromEntries(screens.filter(({ image }) => image).map(({ image }) => [image, { width: folder.find(image)?.width || 1280, height: folder.find(image)?.height || 800 }])),
       tailwindCss: await compileTailwind(storyboard),
+      narration: {
+        ...narration,
+        lines: narration.lines.map(({ file, ...line }, i) => {
+          voice.set(`.voice-${i}.wav`, { path: file, type: "audio/wav" });
+          return { ...line, src: `${base}.voice-${i}.wav` };
+        }),
+      },
     };
     const notes = new Set();
     const onBrowserLog = ({ text }) => {
@@ -204,85 +166,59 @@ export function createRenderer({ folder, cacheDir, browser: installed = {}, buil
     };
     const chromiumOptions = { darkMode: brand.mode === "dark" };
     const browser = await openBrowser("chrome", { ...installed, chromiumOptions, logLevel: "error" });
-    browsers.add(browser);
     try {
-      const shared = { serveUrl, inputProps, chromiumOptions, puppeteerInstance: browser, onBrowserLog, logLevel: "error" };
+      const shared = { serveUrl: bundle, inputProps, chromiumOptions, puppeteerInstance: browser, onBrowserLog, logLevel: "error" };
       const composition = await selectComposition({ ...shared, id: "Storyboard" });
       return { result: await work({ ...shared, composition }), notes: [...notes] };
     } finally {
-      browsers.delete(browser);
       await browser.close({ silent: true }).catch(() => {});
     }
   }
 
-  const ffmpeg = async (args) => {
-    const { RenderInternals } = await loadRemotion();
-    return RenderInternals.callFf({ bin: "ffmpeg", args: ["-hide_banner", "-nostats", "-y", ...args], indent: false, logLevel: "error", binariesDirectory: null, cancelSignal: undefined });
-  };
-
   /** Brings the sound to the studio's loudness and joins it with the picture, which is copied as it is. */
   async function master(raw, out) {
-    const target = `loudnorm=I=${MASTERING.lufs}:TP=${MASTERING.ceiling}:LRA=11`;
-    const { stderr } = await ffmpeg(["-i", raw, "-vn", "-af", `${target}:print_format=json`, "-f", "null", "-"]);
-    const heard = JSON.parse(stderr.slice(stderr.lastIndexOf("{"), stderr.lastIndexOf("}") + 1));
+    const target = `I=${MASTERING.lufs}:TP=${MASTERING.ceiling}:LRA=11:`;
+    const heard = await hear(raw, target);
     if (!(Number(heard.input_i) > -60)) return fs.renameSync(raw, out); // silence stays silent
-    await ffmpeg(["-i", raw, "-map", "0:v", "-map", "0:a", "-af", `${target}:measured_I=${heard.input_i}:measured_TP=${heard.input_tp}:measured_LRA=${heard.input_lra}:measured_thresh=${heard.input_thresh}:offset=${heard.target_offset}:linear=true,aresample=48000`, "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", out]);
+    await ffmpeg(["-i", raw, "-map", "0:v", "-map", "0:a", "-af", `loudnorm=${target}measured_I=${heard.input_i}:measured_TP=${heard.input_tp}:measured_LRA=${heard.input_lra}:measured_thresh=${heard.input_thresh}:offset=${heard.target_offset}:linear=true,aresample=48000`, "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", out]);
   }
 
-  const previewTurn = inTurn();
-  const videoTurn = inTurn();
-
   return {
-    prepare,
-    ready,
-    downloaded: () => downloaded,
-
     /** Draws the given moments (in seconds), one JPEG each. */
-    frames: (storyboard, format, moments, width) =>
-      previewTurn(async () => {
-        const { renderStill } = await loadRemotion();
-        const { result, notes } = await withVideo(storyboard, format, async (shared) => {
-          const { durationInFrames, width: full } = shared.composition;
-          const pictures = [];
-          const left = moments.map((at, i) => [Math.max(0, Math.min(Math.round(at * FPS), durationInFrames - 1)), i]);
-          const draw = async () => {
-            for (let next = left.shift(); next; next = left.shift()) {
-              const { buffer } = await renderStill({ ...shared, frame: next[0], output: null, imageFormat: "jpeg", jpegQuality: 80, scale: Math.min(1, width / full) });
-              pictures[next[1]] = buffer;
-            }
-          };
-          await Promise.all([draw(), draw(), draw()]);
-          return pictures;
-        });
-        return { pictures: result, notes };
-      }),
+    async frames(film, format, moments, width) {
+      const { renderStill } = await import("@remotion/renderer");
+      const { result, notes } = await withVideo(film, format, async (shared) => {
+        const { durationInFrames, width: full } = shared.composition;
+        const pictures = [];
+        const left = moments.map((at, i) => [Math.max(0, Math.min(Math.round(at * FPS), durationInFrames - 1)), i]);
+        const draw = async () => {
+          for (let next = left.shift(); next; next = left.shift()) {
+            const { buffer } = await renderStill({ ...shared, frame: next[0], output: null, imageFormat: "jpeg", jpegQuality: 80, scale: Math.min(1, width / full) });
+            pictures[next[1]] = buffer;
+          }
+        };
+        await Promise.all([draw(), draw(), draw()]);
+        return pictures;
+      });
+      return { pictures: result, notes };
+    },
 
     /** Renders the finished video to `out`. The file appears there only when it is complete. */
-    video: (storyboard, format, out, onProgress) =>
-      videoTurn(async () => {
-        const { renderMedia } = await loadRemotion();
-        const work = fs.mkdtempSync(path.join(cacheDir, `render-${process.pid}-`));
-        const raw = path.join(work, "raw.mp4");
-        const mastered = path.join(work, "mastered.mp4");
-        try {
-          await withVideo(storyboard, format, (shared) =>
-            renderMedia({ ...shared, codec: "h264", outputLocation: raw, imageFormat: "jpeg", jpegQuality: 94, colorSpace: "bt709", crf: 18, audioCodec: "aac", audioBitrate: "320k", enforceAudioTrack: true, onProgress: ({ progress }) => onProgress?.(progress * 0.97) }),
-          );
-          await master(raw, mastered);
-          fs.copyFileSync(mastered, `${out}.part`);
-          fs.renameSync(`${out}.part`, out);
-        } catch (error) {
-          if (closed) throw new StudioError("The app was closed before the video was ready.");
-          throw error;
-        } finally {
-          removeFolder(work);
-        }
-      }),
-
-    async close() {
-      closed = true;
-      await Promise.all([...browsers].map((browser) => browser.close({ silent: true }).catch(() => {})));
-      if (server) (await server).close();
+    async video(film, format, out, onProgress) {
+      const { renderMedia } = await import("@remotion/renderer");
+      const work = fs.mkdtempSync(path.join(os.tmpdir(), "launch-studio-render-"));
+      const raw = path.join(work, "raw.mp4");
+      const mastered = path.join(work, "mastered.mp4");
+      try {
+        await withVideo(film, format, (shared) =>
+          renderMedia({ ...shared, codec: "h264", outputLocation: raw, imageFormat: "jpeg", jpegQuality: 94, colorSpace: "bt709", crf: 18, audioCodec: "aac", audioBitrate: "320k", enforceAudioTrack: true, onProgress: ({ progress }) => onProgress?.(progress * 0.97) }),
+        );
+        await master(raw, mastered);
+        fs.copyFileSync(mastered, `${out}.part`);
+        fs.renameSync(`${out}.part`, out);
+      } finally {
+        fs.rmSync(work, { recursive: true, force: true, maxRetries: 5 });
+      }
     },
   };
 }

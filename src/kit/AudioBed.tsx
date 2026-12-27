@@ -25,6 +25,22 @@ interface AudioBedProps {
   fit?: MusicFit;
 }
 
+const DUCK_RAMP = 10;
+
+/** How far the music steps back at a frame: 1 while someone speaks, 0 when nobody does. */
+export const duckAt = (frame: number, ranges: DuckingRange[]): number =>
+  ranges.reduce(
+    (most, { from, to }) =>
+      Math.max(
+        most,
+        interpolate(frame, [from - DUCK_RAMP, from, to, to + DUCK_RAMP], [0, 1, 1, 0], {
+          extrapolateLeft: "clamp",
+          extrapolateRight: "clamp",
+        }),
+      ),
+    0,
+  );
+
 /** Frames of overlap at a music cut: long enough to hide the click, too short to smear a kick. */
 const SPLICE = 4;
 
@@ -65,23 +81,7 @@ export const AudioBed: React.FC<AudioBedProps> = ({
           )
         : 1;
 
-    let duckFactor = 0;
-    const ramp = 10;
-    for (const range of duckingRanges) {
-      if (frame >= range.from - ramp && frame <= range.to + ramp) {
-        const up = interpolate(frame, [range.from - ramp, range.from], [0, 1], {
-          extrapolateLeft: "clamp",
-          extrapolateRight: "clamp",
-        });
-        const down = interpolate(frame, [range.to, range.to + ramp], [1, 0], {
-          extrapolateLeft: "clamp",
-          extrapolateRight: "clamp",
-        });
-        duckFactor = Math.max(duckFactor, Math.min(up, down));
-      }
-    }
-
-    const level = volume + (duckVolume - volume) * duckFactor;
+    const level = volume + (duckVolume - volume) * duckAt(frame, duckingRanges);
     return Math.max(0, level * enter * exit);
   };
 

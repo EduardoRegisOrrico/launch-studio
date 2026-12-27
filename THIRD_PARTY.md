@@ -32,7 +32,15 @@ SOFTWARE.
 
 ## Remotion
 
-Installed as a package, not copied into this repository. The extension for chat apps, `launch-studio.mcpb`, has the unchanged packages inside, with the build of [FFmpeg](https://ffmpeg.org/legal.html) that comes with them. Remotion has its own license: free for individuals, non-profits and companies of up to 3 people; larger companies need a [company license](https://www.remotion.dev/license).
+Installed as a package, not copied into this repository, with the build of [FFmpeg](https://ffmpeg.org/legal.html) that comes with it. Remotion has its own license: free for individuals, non-profits and companies of up to 3 people; larger companies need a [company license](https://www.remotion.dev/license).
+
+## The free voice
+
+Not in this repository. The first narration downloads it from npm to `.launch-studio/voice/`, and `scripts/voice/engine.mjs` checks that every model file is the one of the official release.
+
+- **Model:** [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) by Supertone, under the [BigScience Open RAIL-M license](https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE). You may use what it says commercially. Among other things, the license asks you to say clearly that the voice is made by a computer, and not to imitate someone without their consent.
+- **Engine:** [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), under the Apache License 2.0.
+- **Packages with the model's files:** `@3sln/donki-lle-voice-multi`, `-2` and `-3`.
 
 ## Sounds
 

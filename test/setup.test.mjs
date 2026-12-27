@@ -58,75 +58,26 @@ test("an agent cannot type a key for the person", async () => {
   assert.match(output, /typed by the account's owner/);
 });
 
-test("connecting an agent keeps its other settings, makes a backup, and is safe to repeat", async () => {
-  const before = JSON.stringify({ theme: "dark", mcpServers: { other: { command: "x" } } });
-  writeHome(".cursor/mcp.json", before);
-
-  const shown = await studio.run(["connect", "cursor", "--print"]);
-  assert.match(shown.output, /launch-studio/);
-  assert.equal(fs.readFileSync(home(".cursor/mcp.json"), "utf8"), before);
-
-  const asked = await studio.run(["connect", "cursor"]);
-  assert.match(asked.output, /Nothing was changed/);
-  assert.equal(fs.readFileSync(home(".cursor/mcp.json"), "utf8"), before);
-
-  const done = await studio.run(["connect", "cursor", "--with", "runway,higgsfield", "--yes"]);
-  assert.equal(done.code, 0, done.output);
-  const settings = JSON.parse(fs.readFileSync(home(".cursor/mcp.json"), "utf8"));
-  assert.equal(settings.theme, "dark");
-  assert.deepEqual(settings.mcpServers.other, { command: "x" });
-  assert.deepEqual(settings.mcpServers["launch-studio"].args, [studio.at("bin/launch-studio.mjs"), "mcp"]);
-  assert.deepEqual(settings.mcpServers.runway, { url: "https://mcp.runwayml.com/mcp" });
-  assert.deepEqual(settings.mcpServers.higgsfield, { url: "https://mcp.higgsfield.ai/mcp" });
-  assert.equal(fs.readFileSync(home(".cursor/mcp.json.before-launch-studio"), "utf8"), before);
-
-  const again = await studio.run(["connect", "cursor", "--with", "runway", "--yes"]);
-  assert.match(again.output, /launch-studio is already in Cursor/);
-  assert.match(again.output, /runway is already in Cursor/);
-});
-
-test("each agent gets the format it reads", async () => {
-  await studio.run(["connect", "gemini", "--with", "runway", "--yes"]);
-  const gemini = JSON.parse(fs.readFileSync(home(".gemini/settings.json"), "utf8")).mcpServers;
-  assert.equal(gemini.runway.httpUrl, "https://mcp.runwayml.com/mcp");
-  assert.ok(gemini["launch-studio"].command);
-
-  await studio.run(["connect", "opencode", "--yes"]);
-  const mcp = JSON.parse(fs.readFileSync(home(".config/opencode/opencode.json"), "utf8")).mcp;
-  const entry = (mcp.servers ?? mcp)["launch-studio"];
-  assert.equal(entry.type, "local");
-  assert.equal(entry.command.at(-1), "mcp");
-
-  const other = await studio.run(["connect", "other", "--with", "elevenlabs"]);
-  assert.match(other.output, /"mcpServers"/);
-  assert.match(other.output, /api\.elevenlabs\.io\/v1\/mcp/);
-});
-
-test("Claude Code gets every skill of the studio, and keeps its own", async () => {
-  const bin = home("bin");
-  writeHome("bin/claude", '#!/bin/sh\n[ "$2" = add ]\n'); // knows no server yet, and takes any new one
-  fs.chmodSync(path.join(bin, "claude"), 0o755);
+test("every agent gets the studio's skills, in the folder it reads, and keeps its own", async () => {
+  for (const agent of ["claude", "codex", "gemini"]) writeHome(`bin/${agent}`, "");
   writeHome(".claude/skills/video-sound/SKILL.md", "the person's own");
-  const PATH = `${bin}${path.delimiter}${process.env.PATH}`;
+  const PATH = [home("bin"), "/usr/bin", "/bin"].join(path.delimiter);
+  const connect = (...flags) => studio.run(["connect", ...flags], { env: { PATH } });
 
-  const { code, output } = await studio.run(["connect", "claude", "--yes"], { env: { PATH } });
+  const asked = await connect();
+  assert.match(asked.output, /Claude Code, Codex, .*Gemini CLI/);
+  assert.match(asked.output, /Nothing was changed/);
+  await connect("--print");
+  assert.deepEqual([fs.existsSync(home(".agents")), fs.readdirSync(home(".claude/skills"))], [false, ["video-sound"]]);
+
+  // The studio was in another folder before, and that link leads nowhere now.
+  fs.symlinkSync(home("moved-away"), home(".claude/skills/launch-video"));
+  const { code, output } = await connect("claude", "--yes"); // naming an agent was needed once
   assert.equal(code, 0, output);
   assert.match(output, /Left .*video-sound alone/);
   assert.equal(fs.readFileSync(home(".claude/skills/video-sound/SKILL.md"), "utf8"), "the person's own");
-  for (const skill of ["launch-video", "video-script", "video-study"]) {
-    assert.equal(fs.realpathSync(home(".claude/skills", skill)), studio.at("skills", skill));
-  }
-
-  const again = await studio.run(["connect", "claude", "--yes"], { env: { PATH } });
-  assert.match(again.output, /The \/video-study skill is already linked/);
-});
-
-test("a settings file with comments is left alone", async () => {
-  const text = '{\n  // my notes\n  "mcp": {}\n}\n';
-  writeHome(".config/opencode/opencode.jsonc", text);
-  const { output } = await studio.run(["connect", "opencode", "--yes"]);
-  assert.match(output, /by hand/);
-  assert.equal(fs.readFileSync(home(".config/opencode/opencode.jsonc"), "utf8"), text);
+  for (const skill of ["launch-video", "video-script", "video-study"]) for (const folder of [".claude", ".agents"]) assert.equal(fs.realpathSync(home(folder, "skills", skill)), studio.at("skills", skill));
+  assert.match((await connect("--yes")).output, /The video-study skill is already linked/);
 });
 
 test("doctor names what is missing and how to fix it", async () => {

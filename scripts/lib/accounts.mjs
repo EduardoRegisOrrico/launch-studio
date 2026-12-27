@@ -22,7 +22,7 @@ const elevenlabs = {
 /**
  * The services a person can connect. Each one works in two ways:
  *  - `keys`: an API key in .env, used by the studio's own commands. Billed by the API.
- *  - `connector`: the service's hosted MCP server, added to the person's agent. Uses their plan.
+ *  - `connector`: an address that the person adds to their own agent, where they sign in. Uses their plan.
  */
 export const ACCOUNTS = {
   elevenlabs: {
@@ -56,6 +56,12 @@ export function getAccount(id) {
   if (!account) throw new StudioError(`Unknown account "${id}". Choose from: ${Object.keys(ACCOUNTS).join(", ")}.`);
   return account;
 }
+
+/** How a person lets their agent use the plan they already have there. They do it, so no agent's settings change by surprise. */
+export const connectorHelp = ({ id, name, connector }) => `To use ${name} with your plan there, add it to your agent once and sign in:
+  Claude Code  claude mcp add --scope user --transport http ${id} ${connector}   then type /mcp and sign in
+  Codex        codex mcp add ${id} --url ${connector}   then run: codex mcp login ${id}
+  Others       add this address where your agent keeps its connectors or MCP servers: ${connector}`;
 
 export const hasKeys = (account) => account.keys.every(({ env }) => Boolean(process.env[env]));
 

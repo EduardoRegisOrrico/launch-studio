@@ -18,7 +18,9 @@ The video must look like the project. The studio's own colors, the example video
 STUDIO="$(cd "$(realpath "<base directory of this skill>")/../.." && pwd)"
 ```
 
-With the `launch-studio` MCP server connected, `studio_status` returns the same folder, and its tools run the commands below for you. Run shell commands from `$STUDIO`.
+Run shell commands from `$STUDIO`.
+
+**Say what you are doing.** Before each step, tell the user in one short line what happens now, what comes next, and how long it takes when it is more than a few seconds: "Reading your theme and the export screen, then I show you a storyboard."
 
 - **Brand presets:** `src/brands/<project>.ts`
 - **Motion kit:** `src/kit/` (`Stage`, `DeviceFrame`, `CameraRig`, `CapturedDemo`, `EditedVideo`, `Spotlight`, `CalloutPath`, `KineticHeadline`, `FeatureBadge`, `CursorLayer`, `CaptionTrack`, `CaptionBar`, `SyncedCaptions`, `OutroCard`, `AudioBed`, `SfxTrack`, `createEdit`, `tightenCapture`, `fitMusic`, `useFormat`, `zoomBlur`, `whipPan`, `blurDissolve`, `useBeatPulse`, `cueFrame`, `SPRINGS`)
@@ -87,14 +89,14 @@ Runway and Higgsfield can make short live-action or atmospheric clips. Use them 
 
 **Never generate the product.** Its interface, logo and text must be real, and models misspell text. Do not generate a real person's likeness.
 
-1. **See what is connected:** `studio_status`, or `pnpm launch accounts`. Accounts are optional and belong to the user. If none is connected, tell them about `pnpm launch setup`. Never ask for a key in the chat.
-2. **Show the price and wait for a yes.** `estimate_clip`, or `pnpm clip:generate` without `--approve-usd`, is free and generates nothing.
-3. **Generate** with `generate_clip`, or:
+1. **See what is connected:** `pnpm launch accounts`. Accounts are optional and belong to the user. If none is connected, tell them about `pnpm launch setup`. Never ask for a key in the chat.
+2. **Show the price and wait for a yes.** `pnpm clip:generate` without `--approve-usd` is free and generates nothing.
+3. **Generate:**
    ```bash
    pnpm clip:generate --video <project>/<slug> --name <clip> --prompt "..." [--image <first-frame.png>] [--seconds 5] [--aspect 16:9|9:16] --approve-usd <amount they agreed to>
    ```
    If it is interrupted, run the same command again: it collects the same clip and does not pay twice. A first frame exported from the composition keeps color and framing under control.
-4. **If the user signed in to a provider's own connector instead** (tools named `runway`, `higgsfield` or `elevenlabs`), generate there, then bring the clip in right away, because the links expire: `add_clip`, or `pnpm clip:add --from <url> --video <project>/<slug> --name <clip> --provider <name> --model <id> --prompt "..."`.
+4. **If the user signed in to a provider's own connector instead** (tools named `runway`, `higgsfield` or `elevenlabs`), generate there, then bring the clip in right away, because the links expire: `pnpm clip:add --from <url> --video <project>/<slug> --name <clip> --provider <name> --model <id> --prompt "..."`.
 
 Clips land in `public/projects/<project>/<slug>/generated/` with a `.meta.json` that says how they were made. Play them muted under the video's own sound. Tell the user when a video has realistic AI footage or an AI voice: Instagram, TikTok and YouTube ask for a label.
 
@@ -131,7 +133,7 @@ For a story where each step causes the next, consider **recipe 9, One Shape, No 
    pnpm new:video <project> <slug> <seconds> [--vertical]
    ```
    Both formats share one component. Read layout from `useFormat()`: `pick(horizontal, vertical)` for sizes, `safe` for the area Reels/Shorts/TikTok don't cover with their own UI.
-2. **Sound first (lock the rhythm before the scene lengths).** [video-sound](../video-sound/SKILL.md) has the levels, the checks and the repairs. The `audio:tts`, `audio:music` and `audio:sfx` commands need the user's ElevenLabs account. Without it, use the user's own track, or the starter sounds alone. Never print a key.
+2. **Sound first (lock the rhythm before the scene lengths).** [video-sound](../video-sound/SKILL.md) has the levels, the checks and the repairs. Narration needs no account: `audio:tts` has a free voice. `audio:music` and `audio:sfx` need the user's ElevenLabs account. Without it, use the user's own track, or the starter sounds alone. Never print a key.
    - **Music and its beats:**
      ```bash
      pnpm audio:music --out public/projects/<project>/<slug>/bg.mp3 --prompt "..." --seconds <N>
@@ -141,11 +143,11 @@ For a story where each step causes the next, consider **recipe 9, One Shape, No 
    - **Fit the song to the video** instead of fading it out: `const music = fitMusic(timing, { endingSec, landAt: OUTRO_AT })` skips whole phrases on a bar line so the song's last hit lands on the outro. `endingSec` is the song time of that last hit. Take scene starts from `music.bars` and play it with `<AudioBed src fit={music} />`.
    - **Narration with word timings,** after the user agrees on the script:
      ```bash
-     pnpm audio:tts --out public/projects/<project>/<slug>/vo-01.mp3 --text "<line>" [--voice <id>]
+     pnpm audio:tts --out public/projects/<project>/<slug>/vo-01.mp3 --text "<line>" [--voice M1] [--lang pt]
      ```
-     It writes `vo-01.mp3` and `vo-01.captions.json` (`durationSec` + `words[]`). Play it with `<NarrationTrack />` and show captions with `<SyncedCaptions words={...} />`.
+     This is the free voice (`pnpm audio:voices` lists its 10 voices). An ElevenLabs voice sounds more natural: tell the user that they can connect one, and pass its id with `--voice`. If they have a recording, add `--from <file>` to find its words. It writes `vo-01.mp3` and `vo-01.captions.json` (`durationSec` + `words[]`). Play it with `<NarrationTrack />` and show captions with `<SyncedCaptions words={...} />`.
    - **UI sounds:** `<SfxTrack cues={[cue("click")(f), ...thinKeys(typed).map(cue("key")), cue("chime")(g)]} musicDb={music.levelDb} />`. The palette (`click`, `key`, `pop`, `chime`, `whoosh`) is already leveled, rotates its takes, and follows the music's loudness. `<CapturedDemo>` plays its own clicks. Use `<SfxCue>` only for a one-off file.
-   - **Credits:** these commands spend as soon as they run. The same request to the same `--out` is free (cached). Pass `--force` only when the user asks for a new take.
+   - **Credits:** music, effects and ElevenLabs voices spend as soon as they run. The same request to the same `--out` is free (cached). Pass `--force` only when the user asks for a new take.
 3. **Build the scenes** with the kit:
    - `<Stage brand={brand} grid glow grain vignette pulse={beatPulse}>`
    - `<DeviceFrame brand={brand} url={...} tilt sheen>`

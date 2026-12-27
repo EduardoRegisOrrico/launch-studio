@@ -25,9 +25,9 @@ STUDIO="$(cd "$(realpath "<folder of this skill>")/../.." && pwd)"
 |---|---|---|---|
 | Music | `public/projects/example/starter-song.mp3`: 120 BPM, 42 s, last hit at 37 s | `pnpm audio:music --out <file.mp3> --prompt "..." --seconds 40` | Any track they have the rights to |
 | Effects | The palette and the library in `public/sfx/`: `pnpm audio:sounds <words>` | `pnpm audio:sfx --out <file.mp3> --prompt "..." --duration 0.6` | A file, played with `<SfxCue>` |
-| Voice | | `pnpm audio:tts`, after a yes to the script | Their own recording |
+| Voice | `pnpm audio:tts --out <file.mp3> --text "..."`: 10 voices, 31 languages, made on this computer | The same with `--voice <id>`, after a yes to the script. More natural | Their own recording: `audio:tts --from <file>` finds its words |
 
-- `audio:music`, `audio:sfx` and `audio:tts` have no price step and spend at once. Running the same request again is free **only for the same `--out`**. Another file name, or one changed word, pays again, and `--force` pays for a new take. The MCP tools are `generate_music` (which also maps the beats), `generate_sound` and `generate_voice`.
+- `audio:music`, `audio:sfx` and `audio:tts` with an ElevenLabs voice have no price step and spend at once. Running the same request again is free **only for the same `--out`**. Another file name, or one changed word, pays again, and `--force` pays for a new take.
 - `node scripts/audio/starter-sounds.mjs` rebuilds missing starter sounds from math. The library is CC0 recordings and effects, listed in `THIRD_PARTY.md`: free for any video, no credit needed. Skip `audio:sfx-pack`: nothing in the kit plays its files.
 - **A trending song is not free for a product's account.** TikTok tells businesses to use its [Commercial Music Library](https://ads.tiktok.com/help/article/commercial-music-library?lang=en), and Meta forbids music for commercial purposes without the [right licenses](https://www.facebook.com/legal/music_guidelines).
 - Ask for a song a few seconds longer than the video. `fitMusic` needs the last hit to come after the outro starts, and stops with an error when it doesn't.

@@ -1,8 +1,8 @@
 import { linearTiming, TransitionSeries } from "@remotion/transitions";
 import { useEffect, useMemo, useState } from "react";
-import { AbsoluteFill, Audio, Composition, continueRender, delayRender, Img, interpolate, interpolateColors, Still, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Audio, Composition, continueRender, delayRender, Img, interpolate, interpolateColors, Sequence, useCurrentFrame, useVideoConfig } from "remotion";
 import timing from "../../../public/projects/example/starter-song.timing.json";
-import { AudioBed } from "../../kit/AudioBed";
+import { AudioBed, type DuckingRange, duckAt } from "../../kit/AudioBed";
 import { fitMusic } from "../../kit/beats";
 import { useFormat } from "../../kit/format";
 import { KineticHeadline } from "../../kit/KineticHeadline";
@@ -14,9 +14,12 @@ import { type Look, lookOf } from "./look";
 import { planShots, pointAt, type Shot, soundCues } from "./plan";
 import { isPhone, pageSize, ScreenShot } from "./Screen";
 import { FPS } from "./schema.mjs";
-import type { FrameStep, Scene, ScreenScene, StoryboardProps } from "./types";
+import type { FrameStep, Narration, Scene, ScreenScene, StoryboardProps } from "./types";
 
 const MUSIC_VOLUME = 0.5;
+/** With a narrator the music sits lower, and about 14 LU under the voice while it speaks. */
+const MUSIC_WITH_VOICE = 0.34;
+const MUSIC_UNDER_VOICE = 0.14;
 /** Song time of the built-in song's last hit, in seconds. It lands on the ending. */
 const SONG_ENDING = 37;
 
@@ -28,9 +31,13 @@ interface SceneProps<T extends Scene = Scene> {
   look: Look;
   props: StoryboardProps;
   first: boolean;
+  captions: ScreenScene["captions"];
 }
 
-const Centered: React.FC<{ children: React.ReactNode; gap: number }> = ({ children, gap }) => {
+/** Height a line of captions takes from what is above it. */
+const useCaptionSpace = (captions: ScreenScene["captions"]) => useFormat().pick(74, 170) * Math.min(1, captions.length);
+
+const Centered: React.FC<{ children: React.ReactNode; gap: number; space: number }> = ({ children, gap, space }) => {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
   const { safe } = useFormat();
@@ -40,7 +47,7 @@ const Centered: React.FC<{ children: React.ReactNode; gap: number }> = ({ childr
         alignItems: "center",
         justifyContent: "center",
         gap,
-        padding: `${safe.top}px ${safe.x}px`,
+        padding: `${safe.top}px ${safe.x}px ${safe.top + space}px`,
         textAlign: "center",
         transform: `scale(${interpolate(frame, [0, durationInFrames], [1, 1.04]).toFixed(5)})`,
       }}
@@ -57,14 +64,15 @@ const Logo: React.FC<{ look: Look; height: number; delay: number }> = ({ look, h
   return <Img src={look.logo} style={{ height, maxWidth: height * 7, objectFit: "contain", opacity: enter, transform: `scale(${interpolate(enter, [0, 1], [0.9, 1])})` }} />;
 };
 
-const TitleScene: React.FC<SceneProps<Extract<Scene, { type: "title" }>>> = ({ scene, shot, look, first }) => {
+const TitleScene: React.FC<SceneProps<Extract<Scene, { type: "title" }>>> = ({ scene, shot, look, first, captions }) => {
   const { pick } = useFormat();
   const frame = useCurrentFrame();
+  const space = useCaptionSpace(captions);
   // The first frame is the thumbnail in every feed, so its words are already there.
   const delay = first ? -40 : shot.lead - 4;
   const long = scene.text.length > 34;
   return (
-    <Centered gap={pick(28, 36)}>
+    <Centered gap={pick(28, 36)} space={space}>
       {scene.logo && <Logo look={look} height={pick(84, 110)} delay={delay} />}
       {scene.above && (
         <div style={{ fontFamily: look.tokens.fonts.body, fontWeight: 500, fontSize: pick(38, 44), color: look.tokens.colors.textSecondary, opacity: springProgress(frame, FPS, delay, "smooth") }}>{scene.above}</div>
@@ -75,13 +83,14 @@ const TitleScene: React.FC<SceneProps<Extract<Scene, { type: "title" }>>> = ({ s
 };
 
 /** One title at a time in full color. The ones already read step back. */
-const PointsScene: React.FC<SceneProps<Extract<Scene, { type: "points" }>>> = ({ scene, shot, look }) => {
+const PointsScene: React.FC<SceneProps<Extract<Scene, { type: "points" }>>> = ({ scene, shot, look, captions }) => {
   const frame = useCurrentFrame() - shot.lead;
   const { pick, safe } = useFormat();
+  const space = useCaptionSpace(captions);
   const { colors, fonts } = look.tokens;
   const at = scene.points.map((_, i) => pointAt(i, scene.points.length, scene.seconds));
   return (
-    <AbsoluteFill style={{ justifyContent: "center", gap: pick(44, 64), padding: `${safe.top}px ${pick(200, safe.x)}px` }}>
+    <AbsoluteFill style={{ justifyContent: "center", gap: pick(44, 64), padding: `${safe.top}px ${pick(200, safe.x)}px ${safe.top + space}px` }}>
       {scene.points.map((point, i) => {
         const enter = springProgress(frame, FPS, at[i], "smooth");
         const next = at[i + 1] ?? Infinity;
@@ -97,14 +106,15 @@ const PointsScene: React.FC<SceneProps<Extract<Scene, { type: "points" }>>> = ({
   );
 };
 
-const OutroScene: React.FC<SceneProps<Extract<Scene, { type: "outro" }>>> = ({ scene, shot, look }) => {
+const OutroScene: React.FC<SceneProps<Extract<Scene, { type: "outro" }>>> = ({ scene, shot, look, captions }) => {
   const frame = useCurrentFrame();
   const { pick } = useFormat();
+  const space = useCaptionSpace(captions);
   const { colors, fonts } = look.tokens;
   const action = scene.action ?? look.tokens.url;
   const enter = springProgress(frame, FPS, shot.lead + 16, "smooth");
   return (
-    <Centered gap={pick(36, 48)}>
+    <Centered gap={pick(36, 48)} space={space}>
       <Logo look={look} height={pick(96, 128)} delay={shot.lead - 6} />
       <KineticHeadline brand={look.tokens} text={scene.headline} delay={shot.lead} fontSize={pick(104, 104)} />
       {action && (
@@ -146,15 +156,16 @@ const Caption: React.FC<{ look: Look; captions: ScreenScene["captions"]; lead: n
   );
 };
 
-const ScreenSceneView: React.FC<SceneProps<ScreenScene>> = ({ scene, shot, look, props, first }) => {
+const ScreenSceneView: React.FC<SceneProps<ScreenScene>> = ({ scene, shot, look, props, first, captions }) => {
   const { pick, safe, width, height, vertical } = useFormat();
+  const space = useCaptionSpace(captions);
   const screen = props.storyboard.screens.find(({ id }) => id === scene.screen);
   const steps = useMemo<FrameStep[]>(() => scene.steps.map((step) => ({ ...step, at: shot.lead + Math.round(step.at * FPS) })), [scene.steps, shot.lead]);
   if (!screen) return null;
   const phone = isPhone(pageSize(screen, vertical, screen.image ? props.pictures[screen.image] : undefined));
   // A phone leaves room beside it in a wide video, so the headline goes there.
   const beside = Boolean(scene.headline) && phone && !vertical;
-  const captionSpace = scene.captions.length ? pick(beside || phone ? 0 : 74, 170) : 0;
+  const captionSpace = phone && !vertical ? 0 : space;
   const delay = first ? -40 : 0;
   const headlineSpace = scene.headline && !beside ? pick(150, 210) : 0;
   const room = {
@@ -178,12 +189,11 @@ const ScreenSceneView: React.FC<SceneProps<ScreenScene>> = ({ scene, shot, look,
         )}
         <ScreenShot props={props} screen={screen} tokens={look.tokens} steps={steps} room={room} duration={shot.mounted} delay={delay} />
       </AbsoluteFill>
-      {scene.captions.length > 0 && <Caption look={look} captions={scene.captions} lead={first ? -20 : shot.lead} duration={shot.mounted} />}
     </AbsoluteFill>
   );
 };
 
-const SceneView: React.FC<SceneProps> = (all) => {
+const SceneBody: React.FC<SceneProps> = (all) => {
   const { scene } = all;
   if (scene.type === "title") return <TitleScene {...all} scene={scene} />;
   if (scene.type === "points") return <PointsScene {...all} scene={scene} />;
@@ -191,18 +201,50 @@ const SceneView: React.FC<SceneProps> = (all) => {
   return <ScreenSceneView {...all} scene={scene} />;
 };
 
-const Sound: React.FC<{ props: StoryboardProps; shots: Shot[] }> = ({ props, shots }) => {
-  const { music } = props.storyboard;
-  const { durationInFrames } = useVideoConfig();
-  const last = shots[shots.length - 1];
-  const fit = useMemo(() => fitMusic(timing, { endingSec: SONG_ENDING, landAt: last.scene.type === "outro" ? last.start : durationInFrames - 45, fps: FPS }), [last, durationInFrames]);
-  const musicDb = (frame: number) => fit.levelDb(frame) + 20 * Math.log10(MUSIC_VOLUME);
+const SceneView: React.FC<Omit<SceneProps, "captions"> & { spoken?: Narration["lines"][number] }> = ({ spoken, ...all }) => {
+  const { scene, shot, look, first } = all;
+  const own = scene.type === "screen" ? scene.captions : [];
+  const captions = own.length || !spoken?.captioned ? own : spoken.phrases;
+  // A caption of the first scene is already there in the thumbnail. One that is spoken waits for its words.
+  const lead = first && own.length ? -20 : shot.lead;
   return (
     <>
-      {music === "studio" && <AudioBed src="projects/example/starter-song.mp3" volume={MUSIC_VOLUME} fit={fit} fadeInFrames={8} fadeOutFrames={45} />}
+      <SceneBody {...all} captions={captions} />
+      {captions.length > 0 && <Caption look={look} captions={captions} lead={lead} duration={shot.mounted} />}
+    </>
+  );
+};
+
+const Sound: React.FC<{ props: StoryboardProps; shots: Shot[] }> = ({ props, shots }) => {
+  const { music } = props.storyboard;
+  const { lines, musicGain } = props.narration;
+  const { durationInFrames } = useVideoConfig();
+  const said = useMemo(() => lines.map((line) => ({ ...line, from: shots[line.scene].start + Math.round(line.at * FPS) })), [lines, shots]);
+  /** Music that comes back for less than a second only pumps, so close lines count as one. */
+  const speech = useMemo(
+    () =>
+      said.reduce<DuckingRange[]>((all, { from, seconds }) => {
+        const to = from + Math.round(seconds * FPS);
+        const last = all.at(-1);
+        return last && from - last.to < FPS ? [...all.slice(0, -1), { ...last, to }] : [...all, { from, to }];
+      }, []),
+    [said],
+  );
+  const [volume, under] = lines.length ? [MUSIC_WITH_VOICE, MUSIC_UNDER_VOICE] : [MUSIC_VOLUME, MUSIC_VOLUME];
+  const last = shots[shots.length - 1];
+  const fit = useMemo(() => fitMusic(timing, { endingSec: SONG_ENDING, landAt: last.scene.type === "outro" ? last.start : durationInFrames - 45, fps: FPS }), [last, durationInFrames]);
+  const musicDb = (frame: number) => fit.levelDb(frame) + 20 * Math.log10(volume);
+  return (
+    <>
+      {music === "studio" && <AudioBed src="projects/example/starter-song.mp3" volume={volume} duckVolume={under} duckingRanges={speech} fit={fit} fadeInFrames={8} fadeOutFrames={45} />}
       {!["studio", "none"].includes(music) && (
-        <Audio src={props.filesUrl + encodeURIComponent(music)} volume={(f) => MUSIC_VOLUME * interpolate(f, [0, 8, durationInFrames - 45, durationInFrames], [0, 1, 1, 0])} />
+        <Audio src={props.filesUrl + encodeURIComponent(music)} volume={(f) => musicGain * (volume + (under - volume) * duckAt(f, speech)) * interpolate(f, [0, 8, durationInFrames - 45, durationInFrames], [0, 1, 1, 0])} />
       )}
+      {said.map(({ src, from }) => (
+        <Sequence key={src} name="Voice" from={from} layout="none">
+          <Audio src={src} />
+        </Sequence>
+      ))}
       <SfxTrack cues={soundCues(shots)} musicDb={music === "studio" ? musicDb : undefined} />
     </>
   );
@@ -238,7 +280,7 @@ const Film: React.FC<StoryboardProps> = (props) => {
         {shots.flatMap((shot, i) => [
           shot.transition > 0 && <TransitionSeries.Transition key={`into-${i}`} timing={linearTiming({ durationInFrames: shot.transition })} presentation={presentation(shot.scene.into) as ReturnType<typeof blurDissolve>} />,
           <TransitionSeries.Sequence key={`scene-${i}`} durationInFrames={shot.mounted}>
-            <SceneView scene={shot.scene} shot={shot} look={look} props={props} first={i === 0} />
+            <SceneView scene={shot.scene} shot={shot} look={look} props={props} first={i === 0} spoken={props.narration.lines.find(({ scene }) => scene === i)} />
           </TransitionSeries.Sequence>,
         ])}
       </TransitionSeries>
@@ -253,6 +295,7 @@ const SAMPLE: StoryboardProps = {
   filesUrl: "http://127.0.0.1/",
   pictures: {},
   tailwindCss: {},
+  narration: { lines: [], musicGain: 1 },
   storyboard: {
     title: "Sample",
     brand: { name: "Sample", mode: "light", colors: { primary: "#d8431a", background: "#ffffff", surface: "#ffffff", text: "#1c1917", mutedText: "#6f6964" }, headingFont: "Inter", bodyFont: "Inter", fontFiles: [], logoHasName: false, foundIn: ["sample"] },
@@ -267,24 +310,18 @@ const SAMPLE: StoryboardProps = {
   },
 };
 
-/** The studio's logo as a picture, for the packed extension. */
-const Icon: React.FC<{ svg: string }> = ({ svg }) => <Img src={`data:image/svg+xml,${encodeURIComponent(svg)}`} style={{ width: "100%" }} />;
-
 export const StoryboardRoot: React.FC = () => (
-  <>
-    <Still id="Icon" component={Icon} width={512} height={512} defaultProps={{ svg: '<svg xmlns="http://www.w3.org/2000/svg"/>' }} />
-    <Composition
-      id="Storyboard"
-      component={Film}
-      fps={FPS}
-      width={1920}
-      height={1080}
-      durationInFrames={180}
-      defaultProps={SAMPLE}
-      calculateMetadata={({ props }) => ({
-        durationInFrames: planShots(props.storyboard.scenes).durationInFrames,
-        ...(props.format === "9:16" ? { width: 1080, height: 1920 } : { width: 1920, height: 1080 }),
-      })}
-    />
-  </>
+  <Composition
+    id="Storyboard"
+    component={Film}
+    fps={FPS}
+    width={1920}
+    height={1080}
+    durationInFrames={180}
+    defaultProps={SAMPLE}
+    calculateMetadata={({ props }) => ({
+      durationInFrames: planShots(props.storyboard.scenes).durationInFrames,
+      ...(props.format === "9:16" ? { width: 1080, height: 1920 } : { width: 1920, height: 1080 }),
+    })}
+  />
 );

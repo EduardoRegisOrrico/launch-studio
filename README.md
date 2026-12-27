@@ -18,51 +18,48 @@ You describe the video; the agent reads your product, writes a storyboard, build
 
 **Launch Studio works next to your project, not inside it.** Keep it in its own folder, and point your agent at the project the video is for. The agent reads that project's files and makes the video with its design: its colors, fonts, logo, components and words. The look of the example video belongs to Launch Studio, and should not show up in yours.
 
-Built on [Remotion](https://www.remotion.dev). Works with Claude Code, Codex, Cursor, VS Code, Gemini CLI, OpenCode, and any other agent that speaks MCP.
+Built on [Remotion](https://www.remotion.dev). Works in Claude on a phone, and with Claude Code, Codex, Cursor, VS Code, Gemini CLI, OpenCode, and any other agent that can run commands.
 
-## In Claude or ChatGPT, without writing code
+## In a chat, even on your phone
 
-Ask for a video in the chat app you already use. There is no account to make, and your project goes nowhere except to the chat you are talking to. With a computer, everything runs on it. With only a phone, it runs on the computer in the cloud that Claude uses for that chat.
+There is nothing to install and no account to make. Claude has a computer of its own in the cloud for every chat, and the studio runs there. In the Claude app, start a new chat and paste this, with the address of your project:
 
-### Only a phone
+> Make a launch video for my project with Launch Studio. On the computer you use to run code, download it with `git clone --depth 1 https://github.com/EduardoRegisOrrico/launch-studio`, run `node launch-studio/scripts/chat/chat.mjs` and follow what it says. My project is https://github.com/me/my-app
 
-There is nothing to install. In the Claude app, start a new chat and paste this, with the address of your project:
+The video arrives in the chat. If Claude says it cannot run code, turn on code execution in its settings.
 
-> Make a launch video for my project with Launch Studio. On the computer you use to run code, download it with `git clone --depth 1 https://github.com/EduardoRegisOrrico/launch-studio`, run `node launch-studio/scripts/desktop/chat.mjs` and follow what it says. My project is https://github.com/me/my-app
+An ordinary ChatGPT chat has a computer without internet, so this does not work there. Use the ChatGPT desktop app, in a **Codex** or **Work** conversation, and paste [this instead](#let-your-agent-install-it).
 
-The video arrives in the chat. If Claude says it cannot run code, turn on code execution in its settings. For a private project, connect GitHub to Claude first and pick the project in the chat, so Claude can read it there. Send your logo too if it is a picture.
+### What it does while you wait
 
-### Claude Desktop
+1. **Reads your project.** The colors, fonts, logo, screens and words. It only reads, and never opens the files that usually hold keys.
+2. **Shows you a plan** in plain words: what each scene shows and says. It asks if you want a voice.
+3. **Builds your screens again** as simple pages that look like your product, and writes the video as data: this scene for 3 seconds, the camera moves to this button, a click.
+4. **Makes the voice**, if you want one, and finds the moment each word is said. A scene gets longer when its words need it, and the captions follow the voice.
+5. **Takes pictures of the video and looks at them**, to fix what is cut off, too small or wrong before you see it. Then it shows you.
+6. **Makes the MP4.** A browser draws 30 pictures for every second. The music is cut so that its ending falls on the last scene, it steps back while the voice speaks, and the whole is brought to one loudness.
 
-1. Download [launch-studio.mcpb](https://github.com/EduardoRegisOrrico/launch-studio/releases/latest/download/launch-studio.mcpb).
-2. Double-click it and press **Install**. If nothing opens, drag the file into Claude's **Settings > Extensions**.
-3. Ask Claude:
+Say what you would change at any point, and it changes only that.
 
-> Make a launch video for my project with Launch Studio. It is at https://github.com/me/my-app
+### A voice
 
-Claude reads the project's design, tells you its plan, shows you pictures of the video, and makes the MP4 when you like them. Videos are saved in `Movies/Launch Studio` on a Mac and `Videos/Launch Studio` on Windows and Linux. The first time, it downloads the browser it draws with.
+| | What to say | Good to know |
+|---|---|---|
+| **The free voice** | "Add a voice", and pick one of 10 | Made on the same computer, in 31 languages, without an account. Say where you post the video that the voice is made with AI: its [license](THIRD_PARTY.md#the-free-voice) asks for that |
+| **ElevenLabs** | "Use my ElevenLabs for the voice" | Sounds more natural and uses the credits of your account. Their free plan is not for commercial videos. Connect it once, as below |
+| **Your own voice** | "I will record it" | You get the text, record it on your phone and send the file. The captions still follow your words |
 
-It works on a Mac, on Windows with an Intel or AMD processor, and on Linux where Claude Desktop does (Ubuntu and Debian). Windows on an ARM processor does not work, because Remotion has no version for it.
-
-### ChatGPT
-
-This needs the ChatGPT desktop app, in a **Codex** or **Work** conversation. Other ChatGPT conversations cannot use programs on your computer. Paste this:
-
-> Add Launch Studio to this app. Download https://github.com/EduardoRegisOrrico/launch-studio/releases/latest/download/launch-studio.mcpb, which is a zip file, and unzip it into a new folder called launch-studio in my home folder. Then add it to your MCP servers with the name launch-studio: the command is node, version 20 or newer, and its argument is the full path of scripts/desktop/start.mjs in that folder. Set its tool_timeout_sec to 180. If this computer has no Node, tell me how to install it from nodejs.org first. Show me the change before you make it.
-
-Restart the app, open a new conversation of the same kind, and ask for a video the same way.
+**To connect ElevenLabs to Claude:** press **+**, then **Connectors** and **Manage connectors**. Add ElevenLabs and sign in with your account. There is no key to copy. If the phone app does not let you add it, do it once at [claude.ai](https://claude.ai) in a browser. After that it works on your phone too. Claude may ask you to save the voice and send it back in the chat, because its computer cannot open every address.
 
 ### Where your project is
 
 | Your project | What to do |
 |---|---|
-| A folder on your computer | Say where it is: "it is in Documents/my-app" |
 | Public on GitHub | Paste its address |
-| Private on GitHub, in Claude | Press **+**, then **Add from GitHub**, and pick the project |
-| Private on GitHub, anywhere | Make a [read-only key](https://github.com/settings/personal-access-tokens/new?name=Launch+Studio&expires_in=90&contents=read) for the projects you pick, and paste it in the extension's settings in Claude, or as `LAUNCH_STUDIO_GITHUB_KEY` in the server's settings in ChatGPT. Never paste a key in the chat |
-| No code at all | Ask Claude to open the Files folder, and drop your logo and screenshots in |
+| Private on GitHub | Press **+**, then **Add from GitHub**, and pick the project. Send your logo too if it is a picture. Never paste a key in the chat |
+| No code at all | Send your logo and screenshots, and say what the product does |
 
-The rest of this page is for coding agents, which can change everything in a video and add narration, clips and recordings.
+The rest of this page is for coding agents, which can change everything in a video and add clips and recordings.
 
 ## Start
 
@@ -75,7 +72,7 @@ pnpm install
 pnpm launch setup
 ```
 
-`setup` downloads the browser that renders videos, asks which accounts to connect (all optional), and adds the studio to your agent.
+`setup` downloads the browser that renders videos, asks which accounts to connect (all optional), and teaches your agents to use the studio.
 
 Then open a new session of your agent **in the folder of the project the video is for**, not in this one, and ask:
 
@@ -91,7 +88,7 @@ To play with the example video first, run `pnpm studio` and open `Example-Starte
 
 Paste this into your agent:
 
-> Install Launch Studio: clone https://github.com/EduardoRegisOrrico/launch-studio.git into a folder I will keep, run `pnpm install` in it, then `pnpm launch doctor` and fix what it reports. Connect yourself with `pnpm launch connect <your name: claude, codex, cursor, vscode, gemini, opencode>` and show me the change before applying it with `--yes`. Do not ask me for keys. Tell me to run `pnpm launch setup` if I want narration or AI clips.
+> Install Launch Studio: clone https://github.com/EduardoRegisOrrico/launch-studio.git into a folder I will keep, run `pnpm install` in it, then `pnpm launch doctor` and fix what it reports. Run `pnpm launch connect`, show me the links it wants to make, and make them with `--yes` when I agree. Then read `skills/launch-video/SKILL.md`. Do not ask me for keys. There is a free voice: tell me to run `pnpm launch setup` if I want ElevenLabs voices or AI clips.
 
 ## How it uses your project
 
@@ -112,11 +109,11 @@ It saves what it found in `src/brands/<project>.ts`, with the names of the files
 
 ## Your accounts
 
-The studio renders videos with no account at all. Accounts add sound and generated footage, and each person uses their own:
+The studio renders videos with no account at all, and has a free voice. Accounts add more, and each person uses their own:
 
-| Account | Adds | API key | Sign in from your agent |
+| Account | Adds | API key | Connect it to your agent |
 |---|---|---|---|
-| [ElevenLabs](https://elevenlabs.io) | Narration with word timings, music, sound effects | yes | yes |
+| [ElevenLabs](https://elevenlabs.io) | More natural voices, music, sound effects | yes | yes |
 | [Runway](https://runwayml.com) | Video clips | yes | yes |
 | [Higgsfield](https://higgsfield.ai) | Video clips | yes | yes |
 
@@ -127,10 +124,11 @@ There are two ways to connect one:
   pnpm launch accounts add runway      # hidden input, tested before it is saved
   pnpm launch accounts --online        # which accounts work, and what is left in them
   ```
-- **Sign in from your agent.** Adds the service's own MCP server to your agent, which uses your plan on their website. The studio's spending limits do not apply there.
+- **Connect it to your agent.** The agent uses your plan on their website, and you sign in there. The studio's spending limits do not apply. In Claude Code, for example:
   ```bash
-  pnpm launch connect claude --with runway,higgsfield,elevenlabs
+  claude mcp add --scope user --transport http elevenlabs https://api.elevenlabs.io/v1/mcp    # then type /mcp and sign in
   ```
+  The addresses of the others are `https://mcp.runwayml.com/mcp` and `https://mcp.higgsfield.ai/mcp`. In Codex it is `codex mcp add elevenlabs --url <address>`.
 
 Keys stay in `.env` on your computer, which Git ignores. Agents are told whether an account is connected, never its key.
 
@@ -155,21 +153,19 @@ If a clip is interrupted, run the same command again: it picks up the clip you a
 ## Your agent
 
 ```bash
-pnpm launch connect            # agents found on this computer
-pnpm launch connect cursor     # shows the change, asks, then makes it
-pnpm launch connect other      # the settings to paste into any other agent
+pnpm launch connect            # shows the links, asks, then makes them
 ```
 
-The agent gets tools to create brands and videos, render a frame and look at it, review a whole video, export, price and generate clips, and make narration, music and sounds. It also gets the workflow and quality checklist this studio follows. In Claude Code you also get four skills:
+This links the studio's four skills into the folders where your agents look for them: `~/.claude/skills` for Claude Code, and `~/.agents/skills` for Codex, Cursor, VS Code, Gemini CLI and OpenCode. The skills hold the workflow and the quality checklist this studio follows, and the agent runs the commands below by itself.
 
 | Skill | Ask for it like this |
 |---|---|
-| `/launch-video` | "Make a launch video for this project" |
-| `/video-script` | "Write the narration", "the opening is weak" |
-| `/video-sound` | "The music is too loud", "add sound to this video" |
-| `/video-study` | "Make mine feel like this video", with the file |
+| `launch-video` | "Make a launch video for this project" |
+| `video-script` | "Write the narration", "the opening is weak" |
+| `video-sound` | "The music is too loud", "add sound to this video" |
+| `video-study` | "Make mine feel like this video", with the file |
 
-Agents write scenes by editing files in this folder, which coding agents already can. For a chat app, use [the extension](#in-claude-or-chatgpt-without-writing-code) instead.
+Any other agent works too: tell it to read `skills/launch-video/SKILL.md` in the studio's folder.
 
 ## Find references first
 
@@ -208,12 +204,14 @@ pnpm capture:demo --script src/projects/my-app/summer-launch/capture.scenario.js
 
 ```bash
 pnpm audio:voices
-pnpm audio:tts --out public/projects/my-app/summer-launch/vo-01.mp3 --voice <id> --text "Meet shared boards."
+pnpm audio:tts --out public/projects/my-app/summer-launch/vo-01.mp3 --text "Meet shared boards." --voice M1 --lang en
 pnpm audio:music --out public/projects/my-app/summer-launch/bg.mp3 --prompt "calm modern electronic, soft beat" --seconds 30
 pnpm audio:beats public/projects/my-app/summer-launch/bg.mp3   # works with any song
 ```
 
-These commands spend credits as soon as they run. The same request to the same file is free: results are cached next to it.
+The voice is free and made on your computer. The first time, it downloads about 150 MB. With an ElevenLabs id as `--voice`, that account speaks instead, and with `--from <recording>` it finds the words of someone who already said them.
+
+`audio:music` and ElevenLabs voices spend credits as soon as they run. The same request to the same file is free: results are cached next to it.
 
 **157 sounds are already here, free.** Real mice, keyboards and switches, paper, coins and cameras, plus whooshes, hits, risers, logo endings and rain: 692 takes in `public/sfx/library/`. Open `public/sfx/index.html` in your browser to hear them, or run `pnpm audio:sounds mouse` to find one. All of them are CC0: use them anywhere, with no credit needed. Their sources are in [THIRD_PARTY.md](THIRD_PARTY.md).
 
@@ -237,8 +235,8 @@ Clips made anywhere else come in with `pnpm clip:add`. `pnpm media:clean` delete
 | `public/projects/`, `public/brands/` | Recordings, sound, logos |
 | `skills/launch-video/` | The workflow, shot recipes and review checklist |
 | `skills/video-script/`, `skills/video-sound/`, `skills/video-study/` | Words, sound, and how to learn from a reference video |
-| `scripts/`, `bin/` | The commands and the MCP server |
-| `scripts/desktop/`, `src/components/storyboard/` | The extension for chat apps. `pnpm desktop:pack` builds `out/launch-studio.mcpb` |
+| `scripts/`, `bin/` | The commands |
+| `scripts/chat/`, `src/components/storyboard/` | What a chat uses to make a video without writing code |
 
 `pnpm test` runs the tests. They use local stand-ins for every service, so they cost nothing.
 
@@ -248,4 +246,4 @@ The code in this repository is under the [MIT license](./LICENSE). Other people'
 
 **Remotion has its own license.** It is free for individuals, non-profits, and companies of up to 3 people. Larger companies need a [Remotion company license](https://www.remotion.dev/license) to use this studio.
 
-What you generate with ElevenLabs, Runway or Higgsfield follows that service's terms.
+The free voice asks you to say that it is made with AI. What you generate with ElevenLabs, Runway or Higgsfield follows that service's terms.

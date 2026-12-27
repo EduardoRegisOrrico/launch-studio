@@ -1,0 +1,11 @@
+{
+  "name": "launch-studio-voice",
+  "private": true,
+  "description": "The free voice. Downloaded the first time someone uses it: see engine.mjs.",
+  "dependencies": {
+    "@3sln/donki-lle-voice-multi": "0.1.1",
+    "@3sln/donki-lle-voice-multi-2": "0.1.1",
+    "@3sln/donki-lle-voice-multi-3": "0.1.1",
+    "sherpa-onnx-node": "2.0.4"
+  }
+}

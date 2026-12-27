@@ -11,10 +11,10 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { captionsPathFor, hashPayload, isCacheHit, metaPathFor } from "../lib/made.mjs";
 import {
   alignmentToWords,
   elevenFetch,
-  hashPayload,
   loadStudioEnv,
   parseArgs,
   requireApiKey,
@@ -36,26 +36,6 @@ Usage:
 }
 
 const apiKey = requireApiKey();
-
-function metaPathFor(outPath) {
-  return outPath.replace(/\.[^.]+$/, "") + ".meta.json";
-}
-
-function captionsPathFor(outPath) {
-  return outPath.replace(/\.[^.]+$/, "") + ".captions.json";
-}
-
-function isCacheHit(outPath, payloadHash, force) {
-  if (force) return false;
-  const metaPath = metaPathFor(outPath);
-  if (!fs.existsSync(outPath) || !fs.existsSync(metaPath)) return false;
-  try {
-    const meta = JSON.parse(fs.readFileSync(metaPath, "utf8"));
-    return meta.hash === payloadHash;
-  } catch {
-    return false;
-  }
-}
 
 async function cmdVoices() {
   const res = await elevenFetch("/v1/voices", { apiKey });

@@ -11,9 +11,8 @@ const COMMANDS = {
   "Get started": {
     setup: ["Connect your accounts and your AI agent, step by step", node("setup/setup.mjs")],
     doctor: ["Check that everything the studio needs is here (--online also tests the keys)", node("setup/doctor.mjs")],
-    connect: ["Add the studio to an AI agent: connect <agent> [--with runway,higgsfield,elevenlabs]", node("setup/connect.mjs")],
+    connect: ["Teach the AI agents on this computer to use the studio", node("setup/connect.mjs")],
     accounts: ["List accounts, or: accounts add <name>, accounts remove <name>", node("setup/accounts.mjs")],
-    mcp: ["Run the MCP server (your agent starts it by itself)", null],
   },
   "Make a video": {
     study: ["Measure how a reference video is built: study <file.mp4>", node("study.mjs")],
@@ -25,10 +24,10 @@ const COMMANDS = {
     export: ["Final files: export <VideoId> out/<project> <posterFrame>", node("export-variants.mjs")],
     clean: ["Delete temporary recordings and renders", node("clean-media.mjs")],
   },
-  "Sound (voice, music and sfx use ElevenLabs)": {
+  "Sound (music and sfx use ElevenLabs)": {
     sounds: ["Find a free sound of the studio: sounds glass", node("audio/library.mjs")],
-    voices: ["List the voices in your account", node("elevenlabs/cli.mjs", "voices")],
-    voice: ['Narration: voice --out <file.mp3> --text "..." --voice <id>', node("elevenlabs/cli.mjs", "tts")],
+    voices: ["List the free voices, and those of your ElevenLabs account", node("voice/cli.mjs", "voices")],
+    voice: ['Narration, free: voice --out <file.mp3> --text "..." [--voice F4] [--lang en]', node("voice/cli.mjs", "voice")],
     music: ['Music: music --out <file.mp3> --prompt "..." --seconds 30', node("elevenlabs/cli.mjs", "music")],
     sfx: ['Sound effect: sfx --out <file.mp3> --prompt "..."', node("elevenlabs/cli.mjs", "sfx")],
     beats: ["Find the beats of a song: beats <file.mp3>", node("audio/beats.mjs")],
@@ -57,15 +56,6 @@ if (name === undefined || ["help", "--help", "-h"].includes(name)) {
   console.log(help());
 } else if (["--version", "-v"].includes(name)) {
   console.log(VERSION);
-} else if (name === "mcp") {
-  try {
-    await import("../scripts/mcp/server.mjs");
-  } catch (error) {
-    if (error.code !== "ERR_MODULE_NOT_FOUND") throw error;
-    // stdout belongs to the protocol, so problems go to stderr.
-    console.error(`Launch Studio is not installed yet. Run: cd "${ROOT}" && pnpm install`);
-    process.exitCode = 1;
-  }
 } else {
   const command = Object.assign({}, ...Object.values(COMMANDS))[name]?.[1];
   if (!command) {
