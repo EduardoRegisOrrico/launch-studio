@@ -13,34 +13,12 @@ concurrency:
 
 env:
   PNPM: pnpm@11.17.0
-  MCPB: "@anthropic-ai/mcpb@2.1.2"
+  # Also download the free voice and hear it speak
+  LAUNCH_STUDIO_TEST_VOICE: "1"
 
 jobs:
-  pack:
-    name: Pack the extension
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-      - run: npm install --global "$PNPM"
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
-      - run: pnpm desktop:pack
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: extension
-          path: out/launch-studio.mcpb
-          if-no-files-found: error
-
-  # The one packed file has to work on every system, so each of them makes a real video with it.
   check:
     name: ${{ matrix.name }}
-    needs: pack
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     strategy:
@@ -48,9 +26,9 @@ jobs:
       matrix:
         include:
           - { name: Mac, runner: macos-latest, ffmpeg: brew install ffmpeg, tests: test/*.test.mjs }
-          # Only the extension's tests. The commands for coding agents were made for macOS and Linux, and 11 of their
-          # tests fail here: most expect such a computer, and `connect` and stopping a render need work first.
-          - { name: Windows, runner: windows-latest, ffmpeg: choco install ffmpeg --yes --no-progress, tests: test/desktop-*.test.mjs }
+          # Only what a chat uses. The commands for coding agents were made for macOS and Linux, and most of their
+          # tests expect such a computer.
+          - { name: Windows, runner: windows-latest, ffmpeg: choco install ffmpeg --yes --no-progress, tests: test/chat*.test.mjs }
           - { name: Linux, runner: ubuntu-latest, ffmpeg: sudo apt-get update && sudo apt-get install --yes ffmpeg, tests: test/*.test.mjs }
     defaults:
       run:
@@ -64,17 +42,8 @@ jobs:
           node-version: 24
       - run: npm install --global "$PNPM"
       - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
       - name: Install ffmpeg, which the tests measure videos with
         run: ${{ matrix.ffmpeg }}
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: extension
-          path: extension
-      - run: npx --yes "$MCPB" unpack extension/launch-studio.mcpb extension/unpacked
-      - name: Make a video with the packed extension
-        run: node --test test/desktop-render.test.mjs
-        env:
-          LAUNCH_STUDIO_PACKED: extension/unpacked
       - name: Tests
-        if: ${{ !cancelled() }}
         run: node --test ${{ matrix.tests }}

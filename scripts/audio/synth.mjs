@@ -195,7 +195,7 @@ export function peakSecond(channels) {
 
 // ---------------------------------------------------------------- Files
 
-export function wav(channels) {
+export function wav(channels, rate = RATE) {
   const frames = channels[0].length;
   const data = Buffer.alloc(44 + frames * channels.length * 2);
   data.write("RIFF", 0);
@@ -204,8 +204,8 @@ export function wav(channels) {
   data.writeUInt32LE(16, 16);
   data.writeUInt16LE(1, 20);
   data.writeUInt16LE(channels.length, 22);
-  data.writeUInt32LE(RATE, 24);
-  data.writeUInt32LE(RATE * channels.length * 2, 28);
+  data.writeUInt32LE(rate, 24);
+  data.writeUInt32LE(rate * channels.length * 2, 28);
   data.writeUInt16LE(channels.length * 2, 32);
   data.writeUInt16LE(16, 34);
   data.write("data", 36);

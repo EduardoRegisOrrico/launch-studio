@@ -19,8 +19,8 @@ A [Remotion 4](https://www.remotion.dev) studio for product launch and changelog
 - `src/projects/<project>/<slug>/`: one self-contained folder per video.
 - `src/registry.ts`: the list of videos. `pnpm new:video` adds to it.
 - `public/brands/<project>/`: logos. `public/projects/<project>/<slug>/`: recordings, screenshots and sound of one video.
-- `bin/launch-studio.mjs`: every command behind `pnpm launch`. `scripts/mcp/`: the MCP server. `scripts/providers/`: Runway and Higgsfield. `scripts/setup/`: accounts and agents.
-- `scripts/desktop/`: the extension for people who use a chat app and write no code. The chat sends a plan as data, `src/components/storyboard/` draws it, and nothing in a plan runs as code. `pnpm desktop:pack` packs it into `out/launch-studio.mcpb`. `chat.mjs` gives the same tools to a chat that has its own computer in the cloud and no extensions, such as Claude on a phone. A coding agent does not need either.
+- `bin/launch-studio.mjs`: every command behind `pnpm launch`. `scripts/providers/`: Runway and Higgsfield. `scripts/voice/`: the free voice. `scripts/setup/`: accounts and agents.
+- `scripts/chat/`: for people who use a chat app, such as Claude on a phone, and write no code. The chat runs `chat.mjs` on its own computer in the cloud and sends a plan as data. `src/components/storyboard/` draws it, and nothing in a plan runs as code. `guide.md` is what the chat reads first. A coding agent does not need it.
 
 ## Commands
 
@@ -36,7 +36,8 @@ A [Remotion 4](https://www.remotion.dev) studio for product launch and changelog
 | `pnpm export <Id> [outDir] [posterFrame]` | Master MP4 (BT.709, -17 LUFS), muted changelog MP4, poster PNG |
 | `pnpm media:clean` | Deletes temporary MP4s of **every** video. Keeps `generated/` |
 | `pnpm capture:demo --script <file.json> --out <file.mp4>` | Records a web app at 2x with cursor, clicks and zoom cues (`--init` makes a template) |
-| `pnpm audio:voices` / `audio:tts` / `audio:music` / `audio:sfx` | ElevenLabs. They spend credits as soon as they run. The same request to the same `--out` is free |
+| `pnpm audio:voices` / `audio:tts --out <file> --text "..."` | Narration with the moment of every word. Free by default, on this computer. `--voice <id>` uses an ElevenLabs voice and spends credits. `--from <recording>` finds the words of a recording |
+| `pnpm audio:music` / `audio:sfx` | ElevenLabs. They spend credits as soon as they run. The same request to the same `--out` is free |
 | `pnpm audio:sounds [words]` | Finds a sound in the free library: 157 sounds in 692 takes, played with `cue("mouse-click")(frame)`. Look here before `audio:sfx` |
 | `pnpm audio:beats <file.mp3> [--bpm N]` | Beat map of any song, for `cueFrame()` and `fitMusic()` |
 | `pnpm clip:models` / `clip:generate` / `clip:add` | AI clips. `clip:generate` only prints the price until `--approve-usd` is given |

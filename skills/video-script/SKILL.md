@@ -19,7 +19,7 @@ STUDIO="$(cd "$(realpath "<folder of this skill>")/../.." && pwd)"
 
 | Ask the person | Decide yourself, and say what you chose |
 |---|---|
-| Is there a narrator? It spends their ElevenLabs credits | The kind of opening |
+| Is there a narrator? The free voice, a more natural one from their ElevenLabs account (it uses their credits), or their own recording | The kind of opening |
 | Where will it be posted, and will it run as a paid ad? | Wording, order, line breaks |
 | What should the viewer do at the end? | Length, inside the studio's 15–40 s |
 | Any price, date, number or quote that is not in the project's files | Which claims to leave out |
@@ -95,22 +95,25 @@ node -p "const c = require('./public/projects/<project>/<slug>/vo-01.captions.js
 - **One text to read at a time.** With a narrator, `<SyncedCaptions>` is the caption. Don't run a `<CaptionTrack>` over the same seconds. A headline may stay if the voice says the same words or is silent.
 - **Write in caption pages.** `<SyncedCaptions>` starts a new page after 7 words, or after a `.`, `!` or `?` once the page has 3. "Check it off here, and it's gone there." leaves "there." alone on a page. "Check it off here. It's gone there." makes two clean ones. `wordsPerChunk` changes the 7.
 - **Spoken sentences have 12 words at most.** A broadcasting textbook suggests 8 to 12 ([excerpt](https://us.humankinetics.com/blogs/excerpt/tips-for-writing-for-broadcast)). Shorter is fine here, because a caption page holds 7.
-- **Captions show the spoken form.** They come from the text after ElevenLabs normalizes it, so `$20` can appear as "twenty dollars". If the digits matter, or you respelled a name to fix how it sounds, correct those words in code before passing `words`.
+- **Captions show the spoken form.** With an ElevenLabs voice they come from the text after it was normalized, so `$20` can appear as "twenty dollars". The free voice shows what you wrote. If the digits matter, or you respelled a name to fix how it sounds, correct those words in code before passing `words`.
 
-**Then get the yes.** Show the table, the other two openings, the claims with their sources, and the total number of characters to be spoken: ElevenLabs charges by the character. Unlike `clip:generate`, `pnpm audio:tts` has no price step. It spends as soon as it runs. "Looks good" about the storyboard is not a yes to a voice; ask for that one by name, even if they told you to go straight to building.
+**Then get the yes.** Show the table, the other two openings, the claims with their sources, and which voice reads it. The free voice costs nothing. ElevenLabs charges by the character, so give the total number of characters: unlike `clip:generate`, `pnpm audio:tts` has no price step, and with an ElevenLabs voice it spends as soon as it runs. "Looks good" about the storyboard is not a yes to a voice; ask for that one by name, even if they told you to go straight to building.
 
 ## 7. After the yes: record
 
 1. Save the approved table as `SCRIPT.md` next to the video's `REFERENCES.md`.
-2. Pick a voice with the person: `pnpm audio:voices --filter <language, accent or gender>`.
+2. Pick a voice with the person. `pnpm audio:voices` lists the 10 free ones, `F1` to `M5`, and those of their ElevenLabs account when it is connected. If it is not, say that ElevenLabs has more natural voices and how to connect it ("Your accounts" in the README).
 3. Make **one file per line**, so a correction pays for one line and not for the whole script:
    ```bash
-   pnpm audio:tts --out public/projects/<project>/<slug>/vo-01.mp3 --voice <id> --text "You both bought milk. Again."
+   pnpm audio:tts --out public/projects/<project>/<slug>/vo-01.mp3 --voice F4 --lang en --text "You both bought milk. Again."
    ```
+   `--voice` takes a free voice or an ElevenLabs id. `--lang` is for the free voice. For a line the person recorded, or one made with their ElevenLabs connector, add `--from <recording>`: it finds the words in that file.
    Text with a `$` goes in single quotes, or the shell eats the number.
-4. Generate the first line and let them hear it. Do the others when they like the voice and the pace. `--speed` takes 0.7–1.2. Don't use `playbackRate` for this: the captions would not follow.
+4. Generate the first line and let them hear it. Do the others when they like the voice and the pace. `--speed` takes 0.8–1.2. Don't use `playbackRate` for this: the captions would not follow.
 
-Running the same line again is free **only for the same `--out`**. Another file name, or one changed comma, pays again. With the MCP server, the tools are `list_voices` and `generate_voice`, and the video has to exist first.
+With ElevenLabs, running the same line again is free **only for the same `--out`**. Another file name, or one changed comma, pays again.
+
+The free voice (Supertonic 3) asks for one thing: people should be able to tell that a computer made it. Tell the person to say so where they post the video, such as "Voice made with AI".
 
 ## 8. Put the scenes on the words
 
@@ -165,9 +168,10 @@ Look at the spoken word in a still. It uses the brand's `primaryAccent` on a dar
 ## 9. Other languages
 
 - Write in the language. Don't translate a finished English script: text of up to 10 characters grows to 200–300% in European languages, and over 70 characters to 130% ([W3C](https://www.w3.org/International/articles/article-text-size)). Take interface words from the project's translation files.
-- The default model, `eleven_multilingual_v2`, speaks 29 languages ([list](https://elevenlabs.io/docs/overview/models)). For another one, pass `--model` and test one short line first.
-- Choose a voice of that language and accent, not an English voice reading it.
-- **Japanese, Chinese and Thai:** `audio:tts` splits words at spaces, so a whole sentence becomes one "word". Show it with `<CaptionTrack>`, one beat per line, and use one voice file per moment you need to hit.
+- The free voice speaks 31 languages, and every voice speaks all of them: `pnpm audio:voices` lists the codes for `--lang`.
+- ElevenLabs' default model, `eleven_multilingual_v2`, speaks 29 languages ([list](https://elevenlabs.io/docs/overview/models)). For another one, pass `--model` and test one short line first.
+- With ElevenLabs, choose a voice of that language and accent, not an English voice reading it.
+- **Japanese, Chinese and Thai:** with ElevenLabs, `audio:tts` splits words at spaces, so a whole sentence becomes one "word". The free voice splits Japanese into words, and does not speak the other two. Show it with `<CaptionTrack>`, one beat per line, and use one voice file per moment you need to hit.
 - **Arabic and Hebrew:** put `direction: "rtl"` on the wrapper of `<SyncedCaptions>`, or the words appear in the wrong order.
 - `language` in `studio.config.json` only changes placeholder text in new videos.
 
@@ -193,6 +197,6 @@ An invented app where two people share a shopping list. Times are estimates unti
 - [ ] Headlines have 7 words or fewer, captions 14 or fewer, and each stays for its characters ÷ 15 seconds.
 - [ ] The screen column tells the story alone, with one text to read at a time.
 - [ ] No caption page is a leftover word, and no important word is outside `safe` in 9:16.
-- [ ] The person said yes to this text, and to spending credits on it.
+- [ ] The person said yes to this text, and to spending credits on it if ElevenLabs reads it.
 
 The rest of the review is Lens 3 and Lens 4 of [CRITIC_RUBRIC.md](../launch-video/CRITIC_RUBRIC.md).

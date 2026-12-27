@@ -6,6 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spentToday } from "../lib/spend.mjs";
 import { ROOT, localBin, readConfig, runMain } from "../lib/studio.mjs";
+import { isInstalled as hasFreeVoice } from "../voice/engine.mjs";
 import { printAccounts } from "./accounts.mjs";
 
 const has = (command) => spawnSync(command, ["-version"], { stdio: "ignore" }).status === 0;
@@ -25,6 +26,7 @@ export function checkComputer() {
     { name: "ffmpeg and ffprobe", ok: has("ffmpeg") && has("ffprobe"), fix: "Install ffmpeg: https://ffmpeg.org/download.html (macOS: brew install ffmpeg)" },
     { name: "Starter sounds", ok: fs.existsSync(path.join(ROOT, "public/sfx/wood/click.wav")), fix: "Run: node scripts/audio/starter-sounds.mjs" },
     { name: "Render browser", ok: hasRenderBrowser(), later: true, fix: "The first render downloads it. To do it now: pnpm exec remotion browser ensure" },
+    { name: "Free voice", ok: hasFreeVoice(), later: true, fix: "The first narration downloads it (about 150 MB)" },
   ];
 }
 

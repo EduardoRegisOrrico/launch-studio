@@ -19,6 +19,14 @@ export interface StoryboardProps extends Record<string, unknown> {
   pictures: Record<string, { width: number; height: number }>;
   /** Compiled CSS by screen id, for screens written with Tailwind */
   tailwindCss: Record<string, string>;
+  narration: Narration;
+}
+
+/** What the narrator says, made by scripts/chat/narration.mjs. Seconds count from the start of the line's scene. */
+export interface Narration {
+  lines: { scene: number; src: string; at: number; seconds: number; phrases: ScreenScene["captions"]; captioned: boolean }[];
+  /** Brings someone's own song to the loudness of the studio's */
+  musicGain: number;
 }
 
 /** A step with its moment as a frame of the scene. */

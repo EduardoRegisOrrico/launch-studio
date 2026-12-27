@@ -1,4 +1,3 @@
-import crypto from "node:crypto";
 import { loadStudioEnv, parseArgs } from "../lib/studio.mjs";
 
 export { loadStudioEnv, parseArgs };
@@ -11,14 +10,6 @@ export function requireApiKey() {
     process.exit(1);
   }
   return key;
-}
-
-export function hashPayload(obj) {
-  return crypto
-    .createHash("sha256")
-    .update(JSON.stringify(obj))
-    .digest("hex")
-    .slice(0, 16);
 }
 
 /**

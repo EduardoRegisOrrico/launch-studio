@@ -3,6 +3,7 @@
  * the scenes. A chat app sends this instead of code, so nothing it sends ever runs.
  */
 import { z } from "zod";
+import { DEFAULT_VOICE, LANGUAGES, VOICES } from "./voices.mjs";
 
 export const FPS = 30;
 /** One beat of the studio's song (120 bpm). Every scene lasts whole beats, so cuts land on the music. */
@@ -70,6 +71,7 @@ const step = z.object({
 const base = {
   seconds: z.number().min(1.5).max(20),
   into: z.enum(["dissolve", "zoom", "whip", "cut"]).default("dissolve").describe("How this scene comes in"),
+  say: maybe(500).describe("What the narrator says in this scene. Needs voice. The scene gets longer when the words need it"),
 };
 
 export const sceneSchema = z.discriminatedUnion("type", [
@@ -93,10 +95,18 @@ const parts = {
   screens: z.array(screenSchema).max(10),
   scenes: z.array(sceneSchema).min(2).max(14),
   backdrop: z.enum(["plain", "glow", "grid"]).describe("Behind the scenes: the plain background color, a soft light in the brand color, or a faint grid"),
+  voice: z
+    .object({
+      language: z.enum(LANGUAGES).describe("Language of what is said"),
+      speaker: z.enum(Object.keys(VOICES)).default(DEFAULT_VOICE).describe(Object.entries(VOICES).map(([name, about]) => `${name}: ${about}`).join(". ")),
+      speed: z.number().min(0.8).max(1.3).default(1),
+      file: maybe(120).describe("A recording from the Files folder, instead of the free voice: one file that says the text of every scene, in order"),
+    })
+    .describe("The narrator, for scenes with say. The free voice is made here and costs nothing"),
   music: z.string().max(120).describe('"studio" for the built-in song, "none", or an audio file in the Files folder'),
 };
 
-export const storyboardSchema = z.object({ ...parts, css: parts.css.default(""), screens: parts.screens.default([]), backdrop: parts.backdrop.default("glow"), music: parts.music.default("studio") });
+export const storyboardSchema = z.object({ ...parts, css: parts.css.default(""), screens: parts.screens.default([]), backdrop: parts.backdrop.default("glow"), music: parts.music.default("studio"), voice: parts.voice.optional() });
 
 /** The same parts, all optional: a change sends only what changed. */
 export const storyboardChanges = Object.fromEntries(Object.entries(parts).map(([name, part]) => [name, part.optional()]));
@@ -130,6 +140,14 @@ export function timeline(scenes) {
 const count = (text) => text.trim().split(/\s+/).length;
 const NEEDS_TARGET = new Set(["focus", "click", "type", "show", "hide", "scroll", "class"]);
 
+/** Seconds between a cut and the first word, and between the last word and the next cut. */
+export const VOICE_IN = 0.3;
+const VOICE_OUT = 0.3;
+
+/** The scenes with room for what is said in them. `spoken` has the seconds of speech in each one, or nothing. */
+export const makeRoom = (scenes, spoken) =>
+  scenes.map((scene, i) => (spoken[i] ? { ...scene, seconds: Math.max(wholeBeats(scene.seconds), Math.ceil((VOICE_IN + spoken[i] + VOICE_OUT) / BEAT_SECONDS) * BEAT_SECONDS) } : scene));
+
 /**
  * What a schema cannot say. `errors` stop the video from being saved; `advice` is what a careful
  * editor would point out, and the chat can fix it or explain it.
@@ -143,10 +161,12 @@ export function checkStoryboard(storyboard, findFile) {
     if (name && !found) errors.push(`${where}: there is no file called "${name}" in the Files folder. Copy it with add_files, or ask the person to put it in the Files folder.`);
     else if (found && found.kind !== kind) errors.push(`${where}: "${name}" is not ${kind === "image" ? "a picture" : kind === "font" ? "a font" : "an audio file"}.`);
   };
-  const { brand, screens, scenes, music } = storyboard;
+  const { brand, screens, scenes, music, voice } = storyboard;
   need(brand.logo, "image", "brand.logo");
   for (const font of brand.fontFiles) need(font.file, "font", "brand.fontFiles");
   if (!["studio", "none"].includes(music)) need(music, "audio", "music");
+  need(voice?.file, "audio", "voice.file");
+  if (!voice && scenes.some(({ say }) => say)) errors.push("A scene has something to say and there is no voice. Add voice, with the language.");
 
   const byId = new Map(screens.map((screen) => [screen.id, screen]));
   for (const screen of screens) {
