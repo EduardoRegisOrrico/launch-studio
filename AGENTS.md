@@ -9,7 +9,7 @@ A [Remotion 4](https://www.remotion.dev) studio for product launch and changelog
 3. **Use its design** in the brand and in every scene. Never fall back to the look of the example video, the brand template or your own taste.
 4. **Leave it as it was.** Read the project and write here, unless its owner asks for files to be copied into it.
 
-**Asked to make a video?** Follow [skills/launch-video/SKILL.md](./skills/launch-video/SKILL.md). Only the words, or only the sound? Use [video-script](./skills/video-script/SKILL.md) or [video-sound](./skills/video-sound/SKILL.md). **Asked to install or connect the studio?** Run `pnpm install`, then `pnpm launch doctor`, and use the README.
+**Asked to make a video?** Follow [skills/launch-video/SKILL.md](./skills/launch-video/SKILL.md). Only the words, or only the sound? Use [video-script](./skills/video-script/SKILL.md) or [video-sound](./skills/video-sound/SKILL.md). An idea or a song first? Use [film-idea](./skills/film-idea/SKILL.md). **Asked to install or connect the studio?** Run `pnpm install`, then `pnpm launch doctor`, and use the README.
 
 ## Layout
 
@@ -19,6 +19,7 @@ A [Remotion 4](https://www.remotion.dev) studio for product launch and changelog
 - `src/projects/<project>/<slug>/`: one self-contained folder per video.
 - `src/registry.ts`: the list of videos. `pnpm new:video` adds to it.
 - `public/brands/<project>/`: logos. `public/projects/<project>/<slug>/`: recordings, screenshots and sound of one video.
+- `skills/`: `launch-video` is the whole workflow. `film-idea`, `song-cut`, `one-object` and `moving-words` add to it: the concept, cuts on the beat, one object from scene to scene, and text that acts. Copy their `parts/` into a video's folder.
 - `bin/launch-studio.mjs`: every command behind `pnpm launch`. `scripts/providers/`: Runway and Higgsfield. `scripts/voice/`: the free voice. `scripts/setup/`: accounts and agents.
 - `scripts/chat/`: for people who use a chat app, such as Claude on a phone, and write no code. The chat runs `chat.mjs` on its own computer in the cloud and sends a plan as data. `src/components/storyboard/` draws it, and nothing in a plan runs as code. `guide.md` is what the chat reads first. A coding agent does not need it.
 

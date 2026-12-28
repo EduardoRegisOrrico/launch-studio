@@ -104,6 +104,8 @@ Clips land in `public/projects/<project>/<slug>/generated/` with a `.meta.json` 
 
 ## Step 2: Write a Shot-List Storyboard First
 
+If the video needs an idea, a song with a reason, or a plan in bars, do [film-idea](../film-idea/SKILL.md) first. Its plan then becomes the shot list. While building, use [song-cut](../song-cut/SKILL.md) for cuts on the beat, [one-object](../one-object/SKILL.md) for scenes that turn into each other, and [moving-words](../moving-words/SKILL.md) for text that does more than fade in.
+
 Read [SHOT_RECIPES.md](./SHOT_RECIPES.md) and show a short shot list **before writing code**. Wait for a quick yes unless the user told you to go straight to building. Name the references in one line above it. For narration, or when the words matter most, write them first with [video-script](../video-script/SKILL.md).
 
 | Scene | Shot Recipe | Time / Beat Cue | Duration (30fps) | Visual | On-screen copy / caption | Transition |

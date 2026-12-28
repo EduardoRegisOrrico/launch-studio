@@ -76,7 +76,7 @@ test("every agent gets the studio's skills, in the folder it reads, and keeps it
   assert.equal(code, 0, output);
   assert.match(output, /Left .*video-sound alone/);
   assert.equal(fs.readFileSync(home(".claude/skills/video-sound/SKILL.md"), "utf8"), "the person's own");
-  for (const skill of ["launch-video", "video-script", "video-study"]) for (const folder of [".claude", ".agents"]) assert.equal(fs.realpathSync(home(folder, "skills", skill)), studio.at("skills", skill));
+  for (const skill of ["launch-video", "video-script", "video-study", "film-idea", "song-cut", "one-object", "moving-words"]) for (const folder of [".claude", ".agents"]) assert.equal(fs.realpathSync(home(folder, "skills", skill)), studio.at("skills", skill));
   assert.match((await connect("--yes")).output, /The video-study skill is already linked/);
 });
 
