@@ -49,6 +49,19 @@ Not in this repository. The first `pnpm audio:words` downloads it to `.launch-st
 - **Model:** [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) by NVIDIA, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), [converted for sherpa-onnx](https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8).
 - **Engine:** [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), under the Apache License 2.0.
 
+## Taking noise out of a recording
+
+Not in this repository. The first `pnpm audio:clean` or `pnpm clip:own --clean` downloads it to `.launch-studio/words/`, and `scripts/voice/clean.mjs` checks the file.
+
+- **Model:** [DPDFNet-2](https://huggingface.co/Ceva-IP/DPDFNet) by CEVA, under the Apache License 2.0, as sherpa-onnx offers it.
+- **Engine:** [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), under the Apache License 2.0.
+
+## Finding faces
+
+Not in this repository. The first `pnpm clip:faces` downloads it to `.launch-studio/faces/`, and `scripts/clips/faces.mjs` checks the file. Launch Studio runs it with its own code.
+
+- **Model:** [YuNet](https://huggingface.co/opencv/face_detection_yunet) by Shiqi Yu, from the OpenCV Zoo, under the MIT license.
+
 ## three.js
 
 Installed as a package, under the [MIT license](https://github.com/mrdoob/three.js/blob/dev/LICENSE). It draws the 3D films.

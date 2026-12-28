@@ -67,7 +67,9 @@ The originals are only read. The copies in `own/` have normal colors (phones fil
 
 - `--start` and `--end` take a part of a long file. `--name` names it.
 - `--fps 60` for a clip that will play slower than it was filmed.
-- `focus` in a take is the point that must stay in the picture. Set it for every clip that is used in both formats.
+- `--clean` when a fan, a street or a hall is behind a voice. It takes out 24 dB; `--clean 12` leaves more of the room. Music and the sound of a place count as noise, so not for those.
+- **`speed` decides if it moves evenly.** A film has 30 pictures a second. A clip of 24, which is most of cinema and of the stock sites, repeats every fifth one at `speed: 1`, and the eye sees it limp. At 1.25 each picture is there once. The command prints the right number, also for old film that holds each picture twice, and `pnpm audit:video` finds what is left.
+- `focus` in a take is the point that must stay in the picture. Set it for every clip that is used in both formats. `pnpm clip:faces --video <project>/<slug>` prints one for each clip with a face in it.
 - What to ask for: hold the phone still or on something, light from the side, 5 seconds more than needed, no filter, no zoom, and the original file and not one that went through a messenger.
 - Everybody who can be recognised has to agree to be in it. Ask.
 
@@ -86,9 +88,13 @@ import heard from "../../../../public/projects/<project>/<slug>/own/me.captions.
 const said = talk("projects/<project>/<slug>/own/me.mp4", heard.words, { from: 0, drop: ["um", "uh"] });
 
 <Footage takes={[...said.takes, ...TAKES]} />
-<SyncedCaptions brand={brand} words={said.words} />
-<AudioBed src={SONG} volume={0.3} duckVolume={0.1} duckingRanges={speechDucking(said.words, FPS)} fit={music} />
+<SyncedCaptions brand={brand} words={said.words} avoid={{ takes: said.takes, faces }} />
+<AudioBed src={SONG} volume={0.3} words={said.words} fit={music} />
 ```
+
+`AudioBed` steps back by itself under the `words`. `pnpm audit:video` then measures how far the voice is above everything else, and says by how much to change `duckVolume`.
+
+`avoid` keeps the captions off faces. Run `pnpm clip:faces --video <project>/<slug>` once the clips are there, open its sheet, and `import faces from "./faces.json"`. A caption that would cover a face goes to the top of the picture, and stays there until the clip changes. For a label that should sit on somebody, `onScreen(take, { x: 0.62, y: 0.3 }, second, { width, height })` says where that point of the clip is on the screen, in both formats and through a zoom.
 
 Every second cut is a little closer, so a jump looks like a second camera. The voice is the clock then: the shape acts on the first sound of a word, and `said.words` says when that is. To show something else while the voice goes on, put a take without `volume` after it in the list, at the same time.
 
@@ -112,6 +118,14 @@ pnpm clip:match --video <project>/<slug>            # or --to <clip>, when one i
 
 Clips from an AI and from two phones never have the same white. This measures them and writes `looks.json`, which the film reads. Open the sheet: before and after, next to each other. It corrects tint and contrast, and can't repair a clip that is too dark.
 
+### Words over bright footage
+
+A black gradient under white words turns fire, sky and skin to gray. Lay a **dark tone of the picture's own color** over it, and multiply: `mixBlendMode: "multiply"` with a gradient from white to, for a flame, `#6e2609`. White then becomes ember, not ash.
+
+### Clips from the internet
+
+Only when the license is written on the clip's own page, and says that a company may use it. Good places: [NASA](https://images.nasa.gov) (most of it is in the public domain, but not its logo, and it can't look as if NASA recommends the product), [Mixkit](https://mixkit.co/free-stock-video/), [Pexels](https://www.pexels.com/videos/). Write the title, the link and the license of each into `SOURCES.md` next to the film, on the day it was taken. Then bring it in with `clip:own`, like any other clip.
+
 ### A voice over it
 
 `pnpm audio:tts` makes one for free, or the person records it. Put the file in `VOICE` with the seconds in which it speaks, from its `.captions.json`, and the music steps back there. When there is a voice, keep each line on the screen shorter than what is said.
@@ -121,6 +135,7 @@ Clips from an AI and from two phones never have the same white. This measures th
 The three films are tested with short and long words, light and dark brands, with and without a logo. Your words and your screen are new, so look: `pnpm audit:video <Id>` and `<Id>Vertical`, then the rubric. Look for these first:
 
 - A slate that is still there.
+- Movement that stutters: the audit names the seconds and the `speed` that fixes it.
 - A headline that got small because it is long.
 - The brand's color on a clip of the same color. Move the shape, or choose another take.
 - The label pointing at nobody: `SUBJECT` is where the person is, and it differs between 16:9 and 9:16.

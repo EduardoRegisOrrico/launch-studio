@@ -18,6 +18,16 @@ export function clipPaths(video, name, folder = "generated") {
   };
 }
 
+/** The clips that are in a video's folder: the person's own first, then the generated ones */
+export function clipsOf(video) {
+  const { project, slug, assets } = findVideo(video);
+  return ["own", "generated"].flatMap((folder) => {
+    const dir = path.join(assets, folder);
+    const names = fs.existsSync(dir) ? fs.readdirSync(dir).filter((name) => name.endsWith(".mp4") && !name.endsWith(".part.mp4")) : [];
+    return names.map((name) => ({ name: path.parse(name).name, file: path.join(dir, name), src: `projects/${project}/${slug}/${folder}/${name}` }));
+  });
+}
+
 export function assertFree(paths, force) {
   if (fs.existsSync(paths.file) && !force) throw new StudioError(`${relative(paths.file)} already exists. Pick another name, or use --force to replace it.`);
 }
@@ -89,7 +99,7 @@ export async function importClip({ from, video, name, origin, force = false, fro
       `Use:  <OffthreadVideo src={staticFile("${paths.source}")} muted />`,
     ];
     if (Math.min(facts.width, facts.height) < 1080) lines.push("Note: smaller than 1080p, so it looks soft at full frame. Use it small, blurred, or upscale it first.");
-    if (facts.fps !== 30) lines.push(`Note: ${facts.fps} fps in a 30 fps video can stutter on camera moves. Ask the model for 30 fps when it offers it.`);
+    if (facts.fps !== 30) lines.push(`Note: ${facts.fps} fps in a 30 fps video can stutter on camera moves. ${facts.fps < 30 ? `playbackRate={${Number((30 / facts.fps).toFixed(2))}} makes it even, or ask` : "Ask"} the model for 30 fps when it offers it.`);
     return lines.join("\n");
   } finally {
     fs.rmSync(temp, { force: true });

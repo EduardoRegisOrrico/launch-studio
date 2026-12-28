@@ -81,7 +81,8 @@ const Film: React.FC = () => {
   const mark = pick(230, 280);
   const logo: Box = { x: W / 2, y: H * pick(0.4, 0.4), w: 46, h: 46 };
 
-  const under: CarrierStop = { at: 0, box: { x: W / 2, y: hook.y + hook.size * 0.24, w: wide, h: hook.size * 0.085 }, color: MAIN, radius: 999 };
+  // Below the tails of letters such as g and p
+  const under: CarrierStop = { at: 0, box: { x: W / 2, y: hook.y + hook.size * 0.34, w: wide, h: hook.size * 0.085 }, color: MAIN, radius: 999 };
   const stops: CarrierStop[] = [
     under,
     over(3, 0.7, { box: tag, color: MAIN, radius: 999 }),

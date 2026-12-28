@@ -12,14 +12,13 @@
  *
  * The model is NVIDIA's Parakeet TDT 0.6B v3 (CC BY 4.0), in the form that sherpa-onnx reads.
  */
-import crypto from "node:crypto";
 import fs from "node:fs";
-import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { EARS, fetchOnce, loadEars } from "../lib/fetched.mjs";
 import { decodeMono } from "../lib/ffmpeg.mjs";
 import { captionsPathFor } from "../lib/made.mjs";
-import { ROOT, StudioError, parseArgs, runMain, runNpm } from "../lib/studio.mjs";
+import { StudioError, parseArgs, runMain } from "../lib/studio.mjs";
 import { phrases } from "./speech.mjs";
 
 const RATE = 16_000;
@@ -31,49 +30,13 @@ const MODEL = {
   "decoder.int8.onnx": "0222a86147299d4dee90edf95b6d13827edb42ad8b7c9cf0b2582f030937c0b5",
   "encoder.int8.onnx": "75746d7d8c3c386eb12e4a853f97bc821c577f2635aba078777ed3466c5dfd2f",
 };
-const HOME = process.env.LAUNCH_STUDIO_WORDS ?? path.join(ROOT, ".launch-studio", "words");
-const modelFile = (name) => path.join(HOME, "model", name);
-
-async function fetchModel(name, expected) {
-  const res = await fetch(`${SOURCE}/${name}`).catch((error) => {
-    throw new StudioError(`The download stopped: ${error.cause?.message ?? error.message}. It comes from huggingface.co. Run the command again.`);
-  });
-  if (!res.ok) throw new StudioError(`The download of ${name} failed: HTTP ${res.status} from huggingface.co.`);
-  const hash = crypto.createHash("sha256");
-  const temp = `${modelFile(name)}.part`;
-  const out = fs.createWriteStream(temp);
-  const size = Number(res.headers.get("content-length"));
-  let done = 0;
-  let told = 0;
-  try {
-    for await (const chunk of res.body) {
-      hash.update(chunk);
-      if (!out.write(chunk)) await new Promise((resolve) => out.once("drain", resolve));
-      done += chunk.length;
-      if (size > 1e8 && done / size >= told + 0.25) console.error(`  ${Math.round((told = Math.floor((4 * done) / size) / 4) * 100)}%`);
-    }
-    await new Promise((resolve, reject) => out.end((error) => (error ? reject(error) : resolve())));
-    if (hash.digest("hex") !== expected) throw new StudioError(`${name} is not the file it should be, so it was thrown away. Run the command again.`);
-    fs.renameSync(temp, modelFile(name));
-  } finally {
-    out.destroy();
-    fs.rmSync(temp, { force: true });
-  }
-}
+const modelFile = (name) => path.join(EARS, "model", name);
 
 async function install() {
-  fs.mkdirSync(path.join(HOME, "model"), { recursive: true });
-  if (!fs.existsSync(path.join(HOME, "node_modules/sherpa-onnx-node"))) {
-    for (const file of ["package.json", "package-lock.json"]) fs.copyFileSync(path.join(ROOT, "scripts/voice/words", file), path.join(HOME, file));
-    try {
-      runNpm("npm", ["ci", "--ignore-scripts", "--no-audit", "--no-fund"], { cwd: HOME, stdio: ["ignore", "ignore", "pipe"] });
-    } catch (error) {
-      throw new StudioError(`Could not install what listens. It comes from registry.npmjs.org.\n${String(error.stderr ?? error.message).trim().split("\n").slice(-3).join("\n")}`);
-    }
-  }
   const missing = Object.entries(MODEL).filter(([name]) => !fs.existsSync(modelFile(name)));
   if (missing.length) console.error("Downloading what turns speech into text, about 700 MB. This happens once.");
-  for (const [name, expected] of missing) await fetchModel(name, expected);
+  for (const [name, sha256] of missing) await fetchOnce(`${SOURCE}/${name}`, modelFile(name), sha256);
+  return loadEars();
 }
 
 /** Parts of at most `longest` seconds, cut where it is quietest, so that no word is cut in two. */
@@ -113,8 +76,7 @@ export function joinWords({ tokens, timestamps, durations }, offset = 0) {
 }
 
 export async function listen(file) {
-  await install();
-  const { OfflineRecognizer } = createRequire(path.join(HOME, "package.json"))("sherpa-onnx-node");
+  const { OfflineRecognizer } = await install();
   const recognizer = new OfflineRecognizer({
     featConfig: { sampleRate: RATE, featureDim: 80 },
     modelConfig: { transducer: { encoder: modelFile("encoder.int8.onnx"), decoder: modelFile("decoder.int8.onnx"), joiner: modelFile("joiner.int8.onnx") }, tokens: modelFile("tokens.txt"), modelType: "nemo_transducer", numThreads: 4, provider: "cpu", debug: 0 },

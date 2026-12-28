@@ -7,7 +7,13 @@ description: Choose, place, balance and check the sound of a product video made 
 
 The result is a soundtrack made for one video: music cut to its length, effects on its movements, and the narration above both, exported at -17 LUFS. The measured numbers go with it.
 
-`pnpm audit:video` measures the loudness and the true peak of the whole mix. It flags a peak above 0 dBTP and holes of 1.5 s or more. It does not measure the distance between voice and music, or whether a cue is on time. Steps 4 and 5 cover those.
+`pnpm audit:video <Id>` measures the whole mix and flags:
+
+- a true peak above 0 dBTP, and holes of 1.5 s or more,
+- **a voice that is less than 10 LU above everything else**, over the film and where it is closest. It renders the voice alone and the rest alone for that, so it has to be played with `<NarrationTrack>`, or be a take from `talk()`. In a finished MP4 it can't be measured,
+- **sound that a phone can't play**, because it is all bass, and sound that disappears in mono.
+
+It doesn't hear whether a cue is on time. Step 4 covers that, and step 5 has the numbers behind the rest.
 
 **Where it fits.** Inside [launch-video](../launch-video/SKILL.md), choose the music and record the voice **before** scene lengths are fixed (its step 3), and check the mix before export. If the person only has a sound problem, go to step 6. For a video built on one shape, read recipe 9 of [SHOT_RECIPES.md](../launch-video/SHOT_RECIPES.md) too. The words of the narration come from [video-script](../video-script/SKILL.md).
 
@@ -78,6 +84,9 @@ A test voice at -16.9 LUFS over the example song at -17.8:
 />
 ```
 
+With the words of the voice, from `pnpm audio:tts`, `pnpm audio:words` or `talk()`, the ranges come by themselves: `<AudioBed words={line.words} wordsFrom={at} />`. The music also comes back in pauses longer than 0.6 s. For several lines, join their words into one list, each moved to its second of the film. Without `duckVolume` the music goes to 0.14 then, which is 18 LU under the voice for the example song and 10 under it for a song that is mastered loud.
+
+
 - `VOICE` is the list of lines from step 8 of [video-script](../video-script/SKILL.md). One line without a range is the usual reason for "I can't hear the voice".
 - Join two ranges when less than a second separates the lines. Otherwise the music swells for a moment and drops again.
 - Measure each voice file. If one is more than 1 LU louder than the others, lower it with `volume` on its `<NarrationTrack>`: `10 ** (-difference / 20)`. Volumes stop at 1, so bring loud lines down, not quiet ones up.
@@ -130,7 +139,7 @@ cue("hit-deep", 1, 2)(CUT),                          // take 2
 
 ## 5. Check the mix with numbers
 
-The audit sees one finished track. For the questions below, render the sound alone and measure it and its files:
+The audit answers the first four of these for a film of this studio. To find out which file is to blame, or to measure something else, render the sound alone:
 
 ```bash
 pnpm render src/index.ts <Id> out/mix.wav --codec=wav
@@ -169,7 +178,7 @@ Measure first, and say what you found before changing anything. `pnpm audit:vide
 
 | They say | Look at | Usual fix |
 |---|---|---|
-| The music is too loud | Distance under the voice | `duckVolume` from step 3, then `volume` |
+| The music is too loud | `Voice: ... LU above everything else` in the audit | `duckVolume` from step 3, then `volume` |
 | I can't hear the voice | A line without a range in `duckingRanges` | Add it. Then even out the lines |
 | The clicks are too loud | `musicDb` missing, or `<CapturedDemo>` clicks | Step 4 |
 | The sound is late | The frame inside each `cue(...)(frame)` | In `StarterLaunch.tsx`, `SOUNDS` writes a drop's landing as `cue("pop", 0.45)(dropAt(i) + FALL)`: the frame it leaves plus the 20 frames it falls |
@@ -191,6 +200,8 @@ Measure first, and say what you found before changing anything. `pnpm audit:vide
    loud out/fixed.mp4
    ```
    `-c:v copy` leaves the picture exactly as it was.
+
+**Noise behind a voice** (a fan, a street, a hall): `pnpm audio:clean <file>` writes a WAV without it, on this computer. It takes 24 dB off the noise. Listen to it next to the original: when the voice gets thin or sounds as if under water, use `--by 12`. It is made for speech, and takes music out too, so it doesn't work as a way to separate a song from a voice.
 
 If voice and music are already mixed into one track, no volume setting can separate them. Say so, and ask for the project or the separate files. If they don't exist, the choices are a new voice or the sound as it is.
 
@@ -214,7 +225,7 @@ A quiet mix is not a fault: export raised this one by 11.4 dB.
 
 - [ ] Someone may use this song on this account, and the person knows what is AI-made.
 - [ ] The song ends on the outro, and scenes change on `music.bars`.
-- [ ] Every spoken line has a ducking range, and the music is about 15 LU under it.
+- [ ] Every spoken line has a ducking range or its `words`, and the audit measures it at least 10 LU above everything else. 15 is good.
 - [ ] Every `<SfxTrack>` gets `musicDb`, and `sceneStart` when it is inside a `<Sequence>`.
 - [ ] The mix peaks below 0 dBTP, and the export printed -17 LUFS (within 0.5) with a peak below -1 dBTP, for each format.
 - [ ] The person has the measured numbers: loudness, true peak, and the distance between voice and music.

@@ -20,8 +20,8 @@ const COMMANDS = {
     video: ["New video: video <project> <slug> <seconds> [--mode screen|flat|3d|footage] [--vertical]", node("new-video.mjs")],
     studio: ["Open Remotion Studio to preview and scrub", remotion("studio")],
     still: ["One frame as a picture: still <VideoId> <file.png> --frame=30", remotion("still", "src/index.ts")],
-    audit: ["Contact sheets and measured problems: audit <VideoId>", node("audit.mjs")],
-    export: ["Final files: export <VideoId> out/<project> <posterFrame>", node("export-variants.mjs")],
+    audit: ["Contact sheets and measured problems: audit <VideoId> [--loop]", node("audit.mjs")],
+    export: ["Final files: export <VideoId> out/<project> <posterFrame> [--transparent]", node("export-variants.mjs")],
     clean: ["Delete temporary recordings and renders", node("clean-media.mjs")],
   },
   "Sound (music and sfx use ElevenLabs)": {
@@ -31,6 +31,7 @@ const COMMANDS = {
     music: ['Music: music --out <file.mp3> --prompt "..." --seconds 30', node("elevenlabs/cli.mjs", "music")],
     sfx: ['Sound effect: sfx --out <file.mp3> --prompt "..."', node("elevenlabs/cli.mjs", "sfx")],
     words: ["What is said in a recording, word by word: words <file>", node("voice/words.mjs")],
+    "voice-clean": ["Take the noise out from behind a voice: voice-clean <file>", node("voice/clean.mjs")],
     beats: ["Find the beats of a song: beats <file.mp3>", node("audio/beats.mjs")],
   },
   "Clips and recordings": {
@@ -39,6 +40,7 @@ const COMMANDS = {
     "clip-add": ["Bring in a clip made elsewhere", node("clips/add.mjs")],
     "clip-own": ["Bring in a clip you filmed: clip-own --from <file> --video <project>/<slug>", node("clips/own.mjs")],
     "clip-match": ["Give the clips of a video one look: clip-match --video <project>/<slug>", node("clips/match.mjs")],
+    "clip-faces": ["Find the faces, so that captions stay off them: clip-faces --video <project>/<slug>", node("clips/faces.mjs")],
     capture: ["Record a web app: capture --script <scenario.json> --out <file.mp4>", node("capture/cli.mjs")],
   },
 };
@@ -47,7 +49,7 @@ function help() {
   const lines = [`Launch Studio ${VERSION}`, "", "Usage: pnpm launch <command>   (file paths are relative to the studio folder)"];
   for (const [group, commands] of Object.entries(COMMANDS)) {
     lines.push("", group);
-    for (const [name, [about]] of Object.entries(commands)) lines.push(`  ${name.padEnd(10)} ${about}`);
+    for (const [name, [about]] of Object.entries(commands)) lines.push(`  ${name.padEnd(11)} ${about}`);
   }
   return lines.join("\n");
 }

@@ -14,7 +14,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readGrid, readPictures, writeSheet } from "../lib/frames.mjs";
 import { ROOT, StudioError, findVideo, parseArgs, relative, runMain } from "../lib/studio.mjs";
-import { inspect } from "./library.mjs";
+import { clipsOf, inspect } from "./library.mjs";
 
 const clamp = (x, low, high) => Math.min(high, Math.max(low, x));
 const mean = (list) => list.reduce((sum, x) => sum + x, 0) / list.length;
@@ -51,13 +51,10 @@ const apply = (picture, { gain, lift }) => Buffer.from(picture.map((x, i) => cla
 
 async function main() {
   const { flags } = parseArgs(process.argv.slice(2));
-  const { project, slug, assets } = findVideo(flags.video);
+  const { project, slug } = findVideo(flags.video);
   const strength = Number(flags.strength ?? 0.7);
   if (!(strength >= 0 && strength <= 1)) throw new StudioError("--strength goes from 0 to 1.");
-  const clips = ["own", "generated"].flatMap((folder) => {
-    const dir = path.join(assets, folder);
-    return fs.existsSync(dir) ? fs.readdirSync(dir).filter((name) => name.endsWith(".mp4") && !name.endsWith(".part.mp4")).map((name) => ({ name: path.parse(name).name, file: path.join(dir, name), src: `projects/${project}/${slug}/${folder}/${name}` })) : [];
-  });
+  const clips = clipsOf(flags.video);
   if (clips.length < 2) throw new StudioError(`${project}/${slug} has ${clips.length} clip(s). There have to be two to match.`);
   for (const clip of clips) Object.assign(clip, measure(readGrid(clip.file, { width: 64, height: 36, pixels: "rgb24", before: "fps=2," })));
 

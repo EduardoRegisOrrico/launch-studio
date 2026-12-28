@@ -1,4 +1,7 @@
+import { useMemo } from "react";
 import { useCurrentFrame, useVideoConfig } from "remotion";
+import type { Take } from "./footage";
+import { captionLines, captionSides, type FaceTrack, facesAt, hidden } from "./framing";
 import type { BrandTokens } from "./types";
 
 export interface TimedWord {
@@ -16,7 +19,16 @@ interface SyncedCaptionsProps {
   /** Max words shown per caption page (default 7) */
   wordsPerChunk?: number;
   position?: "bottom" | "top";
+  /**
+   * Keeps the captions off faces: the takes of `<Footage>`, and the faces that `pnpm clip:faces` found in them. A
+   * caption that would cover a face goes to the other side of the picture, and stays there while the clip lasts.
+   */
+  avoid?: { takes: Take[]; faces: Record<string, FaceTrack | undefined> };
 }
+
+/** Distance to the edge, and the most room one group of words takes: two lines and the space around them */
+const EDGE = 44;
+const HEIGHT = 124;
 
 /**
  * Renders word-highlighted captions synced frame-accurately to ElevenLabs TTS timestamps.
@@ -28,9 +40,28 @@ export const SyncedCaptions: React.FC<SyncedCaptionsProps> = ({
   offsetFrames = 0,
   wordsPerChunk = 7,
   position = "bottom",
+  avoid,
 }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, width, height } = useVideoConfig();
+  const chunks = useMemo(() => captionLines(words, wordsPerChunk), [words, wordsPerChunk]);
+  const sides = useMemo(() => {
+    if (!avoid) return undefined;
+    const second = (ms: number) => offsetFrames / fps + ms / 1000;
+    const groups = chunks.map((chunk, i) => {
+      const [from, to] = [second(chunk[0].startMs), second(chunks[i + 1]?.[0].startMs ?? chunk[chunk.length - 1].endMs + 450)];
+      const half = Math.min(1260, width, chunk.reduce((sum, { word }) => sum + word.length + 0.6, 0) * 17 + 64) / 2;
+      const covers = { top: 0, bottom: 0 };
+      for (let at = from; at < to; at += 0.2) {
+        const faces = facesAt(at, avoid.takes, avoid.faces, { width, height });
+        const [left, right] = [width / 2 - half, width / 2 + half];
+        covers.top = Math.max(covers.top, hidden({ left, right, top: EDGE, bottom: EDGE + HEIGHT }, faces));
+        covers.bottom = Math.max(covers.bottom, hidden({ left, right, top: height - EDGE - HEIGHT, bottom: height - EDGE }, faces));
+      }
+      return { clip: avoid.takes.filter((take) => from >= take.from && from < take.to).at(-1)?.src, covers };
+    });
+    return captionSides(groups, position, position === "top" ? "bottom" : "top");
+  }, [avoid, chunks, fps, height, offsetFrames, position, width]);
 
   if (words.length === 0) return null;
 
@@ -43,25 +74,13 @@ export const SyncedCaptions: React.FC<SyncedCaptionsProps> = ({
 
   if (currentMs < firstStart - 80 || currentMs > lastEnd) return null;
 
-  // Group into readable chunks, breaking cleanly at sentence punctuation when possible
-  const chunks: TimedWord[][] = [];
-  let current: TimedWord[] = [];
-  for (const w of words) {
-    current.push(w);
-    const endsSentence = /[.!?]$/.test(w.word);
-    if (current.length >= wordsPerChunk || (endsSentence && current.length >= 3)) {
-      chunks.push(current);
-      current = [];
-    }
-  }
-  if (current.length > 0) chunks.push(current);
-
   const activeChunk =
     chunks.find((chunk, idx) => {
       const start = chunk[0].startMs;
       const nextStart = chunks[idx + 1]?.[0]?.startMs ?? lastEnd;
       return currentMs >= start - 80 && currentMs < nextStart;
     }) ?? chunks[chunks.length - 1];
+  const side = sides?.[chunks.indexOf(activeChunk)] ?? position;
 
   return (
     <div
@@ -69,7 +88,7 @@ export const SyncedCaptions: React.FC<SyncedCaptionsProps> = ({
         position: "absolute",
         left: 0,
         right: 0,
-        [position]: 44,
+        [side]: EDGE,
         display: "flex",
         justifyContent: "center",
         pointerEvents: "none",

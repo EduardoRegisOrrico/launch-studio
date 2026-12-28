@@ -33,18 +33,21 @@ A [Remotion 4](https://www.remotion.dev) studio for product launch and changelog
 | `pnpm new:video <project> <slug> [seconds] [--mode screen\|flat\|3d\|footage] [--vertical]` | Scaffold and register a video. `--mode` starts from a finished film ([MODES.md](./skills/launch-video/MODES.md)). `--vertical` also registers `<Id>Vertical` (1080×1920) |
 | `pnpm typecheck` | TypeScript check |
 | `pnpm study:video <file> [--out <dir>]` | Measures a reference video: shots, pace, movement, opening, sound, tempo and colors, with contact sheets |
-| `pnpm audit:video <Id> [--frames a-b]` | Contact sheets, strips of the busiest moments, and measured problems |
+| `pnpm audit:video <Id> [--frames a-b] [--loop]` | Contact sheets, strips of the busiest moments, and measured problems: empty or dead screens, movement that stutters or shakes, a voice too close to the music, sound a phone can't play. `--loop` checks the seam of a film that plays in a circle |
 | `pnpm export <Id> [outDir] [posterFrame]` | Master MP4 (BT.709, -17 LUFS), muted changelog MP4, poster PNG |
+| `pnpm export <Id> [outDir] --transparent` | The film without its background, to lay over something else: ProRes 4444 for an editor, WebM for web pages, and HEVC for Safari when it runs on a Mac |
 | `pnpm media:clean` | Deletes temporary MP4s of **every** video. Keeps `generated/` and `own/` |
 | `pnpm capture:demo --script <file.json> --out <file.mp4>` | Records a web app at 2x with cursor, clicks and zoom cues (`--init` makes a template) |
 | `pnpm audio:voices` / `audio:tts --out <file> --text "..."` | Narration with the moment of every word. Free by default, on this computer. `--voice <id>` uses an ElevenLabs voice and spends credits. `--from <recording>` finds the words of a recording |
 | `pnpm audio:music` / `audio:sfx` | ElevenLabs. They spend credits as soon as they run. The same request to the same `--out` is free |
 | `pnpm audio:sounds [words]` | Finds a sound in the free library: 157 sounds in 692 takes, played with `cue("mouse-click")(frame)`. Look here before `audio:sfx` |
 | `pnpm audio:words <file> [--out <file.captions.json>]` | What is said in a clip or recording, with the moment of every word. 25 languages, on this computer. For `talk()`, `speechDucking()` and captions |
+| `pnpm audio:clean <file> [--out <file.wav>] [--by 24]` | Takes the noise out from behind a voice, on this computer. For a clip, `clip:own --clean` does it on the way in |
 | `pnpm audio:beats <file.mp3> [--bpm N]` | Beat map of any song, for `cueFrame()` and `fitMusic()` |
 | `pnpm clip:models` / `clip:generate` / `clip:add` | AI clips. `clip:generate` only prints the price until `--approve-usd` is given |
-| `pnpm clip:own --from <file> --video <project>/<slug>` | Brings in clips somebody filmed: normal colors, upright, one frame rate, no location. `--voice` levels a voice. Prints a contact sheet to open |
+| `pnpm clip:own --from <file> --video <project>/<slug>` | Brings in clips somebody filmed: normal colors, upright, one frame rate, no location. `--voice` levels a voice, `--clean` also takes out the noise behind it. Prints a contact sheet to open, and the `speed` at which the clip moves evenly |
 | `pnpm clip:match --video <project>/<slug> [--to <clip>]` | One look for all the clips of a video, in `looks.json` |
+| `pnpm clip:faces --video <project>/<slug>` | Where the faces are in the clips of a video, in `faces.json`, so that captions stay off them. Finds faces, not who they are, on this computer |
 | `pnpm test` | Tests, against local stand-ins. Costs nothing |
 
 ## Accounts and money

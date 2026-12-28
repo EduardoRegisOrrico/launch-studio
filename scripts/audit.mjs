@@ -3,15 +3,21 @@
  * Makes a video reviewable without playing it. One half-size render produces:
  *  - sheet-N.png    labelled contact sheets of the whole video
  *  - motion-fN.png  consecutive frames around the busiest moments (transitions, zooms)
- *  - report.json    measured problems: dead air, blank frames, empty first frame, loudness
+ *  - report.json    measured problems: dead air, blank frames, an empty first frame, movement that stutters or shakes,
+ *                   loudness, a voice that is too close to the music, and sound that a phone can't play
  *
  * Usage:
- *   pnpm audit:video <CompositionId | video.mp4> [--frames 300-450] [--out <dir>]
+ *   pnpm audit:video <CompositionId | video.mp4> [--frames 300-450] [--loop] [--out <dir>]
+ *     --loop   the film plays in a circle, so its last frame has to lead into its first
  */
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
+import { promisify } from "node:util";
 import { measureSound, readGrid, readPictures, runs, writeSheet } from "./lib/frames.mjs";
+import { lost, loudness, MONO, PHONE, voiceAbove, without } from "./lib/hearing.mjs";
+import { movement, shakes, stutters } from "./lib/motion.mjs";
 import { ROOT, localBin } from "./lib/studio.mjs";
 
 const args = process.argv.slice(2);
@@ -21,7 +27,7 @@ const option = (name) => {
 };
 const target = args[0];
 if (!target || target.startsWith("--")) {
-  console.error("Usage: pnpm audit:video <CompositionId | video.mp4> [--frames 300-450] [--out <dir>]");
+  console.error("Usage: pnpm audit:video <CompositionId | video.mp4> [--frames 300-450] [--loop] [--out <dir>]");
   process.exit(1);
 }
 
@@ -36,17 +42,35 @@ for (const old of fs.readdirSync(outDir)) {
 }
 
 const video = isFile ? path.resolve(target) : path.join(outDir, "proxy.mp4");
+/** How far the voice is above everything else. A finished file can't be taken apart, so there it stays unknown. */
+let voice = null;
 if (!isFile) {
   console.log(`Rendering ${target} at half size...`);
-  execFileSync(
-    localBin("remotion"),
-    [
-      "render", "src/index.ts", target, video,
-      "--scale=0.5", "--crf=18", "--x264-preset=veryfast", "--log=error",
-      ...(range ? [`--frames=${range}`] : []),
-    ],
-    { cwd: ROOT, stdio: "inherit" },
-  );
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), "launch-studio-audit-"));
+  let failed = false;
+  try {
+    const bundle = path.join(work, "bundle");
+    execFileSync(localBin("remotion"), ["bundle", "src/index.ts", `--out-dir=${bundle}`, "--log=error"], { cwd: ROOT, stdio: "inherit" });
+    const render = (file, options, env) =>
+      promisify(execFile)(localBin("remotion"), ["render", bundle, target, file, ...options, ...(range ? [`--frames=${range}`] : []), "--log=error"], { cwd: ROOT, maxBuffer: 1 << 26, env: { ...process.env, ...env } });
+    const part = async (name) => {
+      const file = path.join(work, `${name}.wav`);
+      await render(file, ["--codec=wav", "--concurrency=2"], { REMOTION_STEM: name });
+      return loudness(file);
+    };
+    const [, spoken] = await Promise.all([render(video, ["--scale=0.5", "--crf=18", "--x264-preset=veryfast"]), part("voice")]);
+    if (Math.max(...spoken) > -50) {
+      // Sound that isn't played with the kit is in every part. It counts as the rest, because nobody knows what it is.
+      const [rest, unknown] = await Promise.all([part("rest"), part("nothing")]);
+      voice = voiceAbove(without(spoken, unknown), rest);
+    }
+  } catch (error) {
+    console.error(`${error.stderr ?? ""}`.trim() || error.message);
+    failed = true;
+  } finally {
+    fs.rmSync(work, { recursive: true, force: true });
+  }
+  if (failed) process.exit(1);
 }
 
 const probe = JSON.parse(
@@ -122,22 +146,46 @@ for (const run of runs(isStill, Math.round(fps * DEAD_SEC), STILL_WINDOW)) {
   flag(length > 2.5 ? "blocker" : "polish", `Nothing moves for ${length}s at ${span(run)}.`);
 }
 
+const steps = movement(gray, CELLS);
+const uneven = stutters(gray, CELLS, fps);
+for (const stretch of uneven) {
+  flag("polish", `Movement stutters at ${span(stretch)}: about ${stretch.pictures} new pictures a second in a film of ${Math.round(fps)}. If it is a clip, play it ${Number((fps / stretch.pictures).toFixed(2))} times as fast as now, and each picture is there once. For slow motion, bring in a clip that was filmed faster (--fps 60).`);
+}
+for (const stretch of shakes(steps, fps)) {
+  if (uneven.some(({ from, to }) => from <= stretch.to && to >= stretch.from)) continue;
+  flag("polish", `Movement shakes at ${span(stretch)}: big and small steps take turns. Positions may be rounded to whole pixels, or two moves work against each other.`);
+}
+if (args.includes("--loop")) {
+  const seam = change(total - 1, 0).mean;
+  const near = Math.max(0.5, ...steps.slice(1, Math.round(fps / 2)), ...steps.slice(-Math.round(fps / 2)));
+  if (seam > 2 * near) flag("blocker", `The loop jumps: from the last frame to the first the picture changes ${(seam / near).toFixed(1)} times as much as it does around them. Put the scene in <SeamlessLoop>.`);
+}
+
 // ---- Audio
 const sound = measureSound(video, { minSilence: 1.5 });
 if (sound) {
   // `pnpm export` sets the final loudness; clipping in the mix can't be undone there.
   if (sound.truePeak > 0) flag("blocker", `The mix clips: true peak ${sound.truePeak} dBTP. Lower the loudest cue.`);
+  const mix = loudness(video);
+  /** A second of what was rendered as a second of the film */
+  const inFilm = (second) => Number((second + firstFrame / fps).toFixed(1));
+  for (const { from, to, by } of lost(mix, loudness(video, PHONE), { most: 16 })) flag("polish", `On a phone the sound at ${inFilm(from)}–${inFilm(to)}s is ${by} LU quieter, so nearly gone: it is all bass. Lay something higher on top of it.`);
+  for (const { from, to, by } of lost(mix, loudness(video, MONO), { most: 8 })) flag("blocker", `In mono the sound at ${inFilm(from)}–${inFilm(to)}s loses ${by} LU: left and right cancel each other. Phones play in mono.`);
+  if (voice && voice.worst.by < 10) {
+    const bad = voice.worst.by < 6;
+    flag(bad ? "blocker" : "polish", `The voice is only ${voice.worst.by} LU above everything else at ${inFilm(voice.worst.at)}s. It needs 10, and 15 is good. Multiply \`duckVolume\` by ${(10 ** ((voice.worst.by - 15) / 20)).toFixed(2)}, and check that the music has the \`words\`.`);
+  }
   const gaps = sound.silences.filter((g) => g.end - g.length > 0.5 && g.end < total / fps - 0.5);
   // Mostly silent means effects without music, where gaps between cues are normal.
   const silent = gaps.reduce((sum, g) => sum + g.length, 0) / (total / fps);
   if (silent < 0.25) {
     for (const g of gaps) {
-      const at = (g.end - g.length).toFixed(1);
+      const at = inFilm(g.end - g.length).toFixed(1);
       flag("polish", `The sound drops out for ${g.length.toFixed(1)}s at ${at}s.`);
     }
   }
 }
-const audio = sound && { lufs: sound.lufs, truePeak: sound.truePeak };
+const audio = sound && { lufs: sound.lufs, truePeak: sound.truePeak, ...(voice ? { voice } : {}) };
 
 // ---- Pictures
 const thumb = { width: 480, height: Math.round((480 * probe.height) / probe.width / 2) * 2 };
@@ -184,6 +232,7 @@ fs.writeFileSync(path.join(outDir, "report.json"), `${JSON.stringify(report, nul
 
 console.log(`\n${target}: ${total} frames, ${seconds(total)}s at ${fps} fps`);
 console.log(audio ? `Mix: ${audio.lufs} LUFS, true peak ${audio.truePeak} dBTP (before mastering)` : "Mix: silent");
+if (voice) console.log(`Voice: ${voice.by} LU above everything else, and ${voice.worst.by} where it is closest (${(voice.worst.at + firstFrame / fps).toFixed(1)}s)`);
 console.log(problems.length ? "\nMeasured problems:" : "\nNo measured problems.");
 for (const p of problems) console.log(`  [${p.severity}] ${p.message}`);
 console.log("\nLook at every picture (measurements can't judge design):");
