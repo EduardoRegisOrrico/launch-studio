@@ -9,11 +9,11 @@ A [Remotion 4](https://www.remotion.dev) studio for product launch and changelog
 3. **Use its design** in the brand and in every scene. Never fall back to the look of the example video, the brand template or your own taste.
 4. **Leave it as it was.** Read the project and write here, unless its owner asks for files to be copied into it.
 
-**Asked to make a video?** Follow [skills/launch-video/SKILL.md](./skills/launch-video/SKILL.md). Only the words, or only the sound? Use [video-script](./skills/video-script/SKILL.md) or [video-sound](./skills/video-sound/SKILL.md). An idea or a song first? Use [film-idea](./skills/film-idea/SKILL.md). **Asked to install or connect the studio?** Run `pnpm install`, then `pnpm launch doctor`, and use the README.
+**Asked to make a video?** Follow [skills/launch-video/SKILL.md](./skills/launch-video/SKILL.md). In 3D, flat, or with live clips? [MODES.md](./skills/launch-video/MODES.md) has a film to start from. Only the words, or only the sound? Use [video-script](./skills/video-script/SKILL.md) or [video-sound](./skills/video-sound/SKILL.md). An idea or a song first? Use [film-idea](./skills/film-idea/SKILL.md). **Asked to install or connect the studio?** Run `pnpm install`, then `pnpm launch doctor`, and use the README.
 
 ## Layout
 
-- `src/kit/`: motion, camera, beat-sync and audio primitives. `src/projects/_example/StarterLaunch.tsx` is one finished video built with them, in 16:9 and 9:16. Read it first. `src/projects/_example/laudo/` is a second one, in Portuguese, with its storyboard and the prompts behind it.
+- `src/kit/`: motion, camera, beat-sync and audio primitives. `src/projects/_example/StarterLaunch.tsx` is one finished video built with them, in 16:9 and 9:16. Read it first. `src/projects/_example/laudo/` is a second one, in Portuguese, with its storyboard and the prompts behind it. `flat/`, `solid/` and `footage/` are what `pnpm new:video --mode` copies: a change there changes every new video of that kind.
 - `src/components/remocn/`: installed `@remocn` blocks. Add more with `pnpm dlx shadcn@latest add @remocn/<component>`.
 - `src/brands/<project>.ts`: `BrandTokens` per product (colors, fonts, mode, logo), copied from that product's own files. Never hardcode a color a token already has.
 - `src/projects/<project>/<slug>/`: one self-contained folder per video.
@@ -30,18 +30,21 @@ A [Remotion 4](https://www.remotion.dev) studio for product launch and changelog
 | `pnpm launch setup` / `doctor` / `accounts` / `connect` | Accounts and agents. Setup needs a person at the terminal |
 | `pnpm studio` | Preview in the browser |
 | `pnpm new:brand <project> "<Name>" [#hex] [light\|dark] --from <files>` | New brand preset. `--from` names the project files its design was read from |
-| `pnpm new:video <project> <slug> [seconds] [--vertical]` | Scaffold and register a video. `--vertical` also registers `<Id>Vertical` (1080×1920) |
+| `pnpm new:video <project> <slug> [seconds] [--mode screen\|flat\|3d\|footage] [--vertical]` | Scaffold and register a video. `--mode` starts from a finished film ([MODES.md](./skills/launch-video/MODES.md)). `--vertical` also registers `<Id>Vertical` (1080×1920) |
 | `pnpm typecheck` | TypeScript check |
 | `pnpm study:video <file> [--out <dir>]` | Measures a reference video: shots, pace, movement, opening, sound, tempo and colors, with contact sheets |
 | `pnpm audit:video <Id> [--frames a-b]` | Contact sheets, strips of the busiest moments, and measured problems |
 | `pnpm export <Id> [outDir] [posterFrame]` | Master MP4 (BT.709, -17 LUFS), muted changelog MP4, poster PNG |
-| `pnpm media:clean` | Deletes temporary MP4s of **every** video. Keeps `generated/` |
+| `pnpm media:clean` | Deletes temporary MP4s of **every** video. Keeps `generated/` and `own/` |
 | `pnpm capture:demo --script <file.json> --out <file.mp4>` | Records a web app at 2x with cursor, clicks and zoom cues (`--init` makes a template) |
 | `pnpm audio:voices` / `audio:tts --out <file> --text "..."` | Narration with the moment of every word. Free by default, on this computer. `--voice <id>` uses an ElevenLabs voice and spends credits. `--from <recording>` finds the words of a recording |
 | `pnpm audio:music` / `audio:sfx` | ElevenLabs. They spend credits as soon as they run. The same request to the same `--out` is free |
 | `pnpm audio:sounds [words]` | Finds a sound in the free library: 157 sounds in 692 takes, played with `cue("mouse-click")(frame)`. Look here before `audio:sfx` |
+| `pnpm audio:words <file> [--out <file.captions.json>]` | What is said in a clip or recording, with the moment of every word. 25 languages, on this computer. For `talk()`, `speechDucking()` and captions |
 | `pnpm audio:beats <file.mp3> [--bpm N]` | Beat map of any song, for `cueFrame()` and `fitMusic()` |
 | `pnpm clip:models` / `clip:generate` / `clip:add` | AI clips. `clip:generate` only prints the price until `--approve-usd` is given |
+| `pnpm clip:own --from <file> --video <project>/<slug>` | Brings in clips somebody filmed: normal colors, upright, one frame rate, no location. `--voice` levels a voice. Prints a contact sheet to open |
+| `pnpm clip:match --video <project>/<slug> [--to <clip>]` | One look for all the clips of a video, in `looks.json` |
 | `pnpm test` | Tests, against local stand-ins. Costs nothing |
 
 ## Accounts and money
@@ -63,4 +66,4 @@ A [Remotion 4](https://www.remotion.dev) studio for product launch and changelog
 9. **Time by source, not by frame.** Cut recordings with `createEdit()` or `tightenCapture()` and place things with `edit.at(<source second>)`.
 10. **Never zoom past the recording.** The sharp limit is recording width ÷ on-screen frame width. Don't re-encode recordings.
 11. **Never commit `*.mp4`.** Delete recordings with `pnpm media:clean` when the owner has the final files.
-12. **AI clips never show the product,** its interface, logo or text. Mention that social networks ask for a label on realistic AI footage and voices.
+12. **AI clips never show the product,** its interface, logo or text, and never a real person. Mention that social networks ask for a label on realistic AI footage and voices.

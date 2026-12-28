@@ -1,0 +1,8 @@
+{
+  "name": "launch-studio-words",
+  "private": true,
+  "description": "Turns speech into text on this computer. Downloaded the first time someone uses it: see ../words.mjs.",
+  "dependencies": {
+    "sherpa-onnx-node": "2.0.4"
+  }
+}

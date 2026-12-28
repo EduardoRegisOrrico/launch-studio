@@ -8,12 +8,11 @@ const args = process.argv.slice(2);
 const hoursFlag = args.findIndex((arg) => arg === "--older-than-hours");
 const olderThanHours =
   hoursFlag === -1 ? 0 : Math.max(0, Number(args[hoursFlag + 1]) || 0);
-const includeGenerated = args.includes("--include-generated");
 const cutoffMs = Date.now() - olderThanHours * 60 * 60 * 1000;
 
 const TARGETS = ["public/projects", "public/scratch", "out"];
-/** AI clips brought in by `pnpm clip:add`. They cost credits, so they stay unless asked for. */
-const GENERATED = "generated";
+/** AI clips cost credits, and the person's own clips take them time to send again. Both stay unless asked for. */
+const KEPT = { generated: "--include-generated", own: "--include-own" };
 
 function walk(dir, files = []) {
   if (!fs.existsSync(dir)) return files;
@@ -29,7 +28,8 @@ const removed = [];
 const kept = [];
 for (const rel of TARGETS) {
   for (const file of walk(path.join(ROOT, rel))) {
-    if (!includeGenerated && path.basename(path.dirname(file)) === GENERATED) {
+    const flag = KEPT[path.basename(path.dirname(file))];
+    if (flag && !args.includes(flag)) {
       kept.push(file);
       continue;
     }
@@ -44,7 +44,7 @@ for (const rel of TARGETS) {
 }
 
 if (kept.length) {
-  console.log(`Kept ${kept.length} AI-generated clip(s), which cost credits. To delete them too: pnpm media:clean --include-generated`);
+  console.log(`Kept ${kept.length} clip(s) in generated/ and own/. To delete them too: pnpm media:clean ${Object.values(KEPT).join(" ")}`);
 }
 
 if (!removed.length) {

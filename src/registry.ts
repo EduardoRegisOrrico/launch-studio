@@ -4,6 +4,9 @@ import {
   STARTER_LAUNCH_FPS,
   StarterLaunch,
 } from "./projects/_example/StarterLaunch";
+import { FLAT_STARTER_DURATION, FLAT_STARTER_FPS, FlatStarter } from "./projects/_example/flat/FlatStarter";
+import { FOOTAGE_STARTER_DURATION, FOOTAGE_STARTER_FPS, FootageStarter } from "./projects/_example/footage/FootageStarter";
+import { SOLID_STARTER_DURATION, SOLID_STARTER_FPS, SolidStarter } from "./projects/_example/solid/SolidStarter";
 import { LAUDO_DURATION, LaudoVideo } from "./projects/_example/laudo/LaudoVideo";
 import { RASCUNHO_DURATION, Rascunho } from "./projects/_example/laudo/Rascunho";
 
@@ -74,5 +77,65 @@ export const VIDEO_REGISTRY: VideoEntry[] = [
     height: 1080,
     defaultProps: { corrigido: true },
     component: Rascunho,
+  },
+  {
+    id: "Example-ModeFlat",
+    project: "example",
+    title: "Mode: flat",
+    fps: FLAT_STARTER_FPS,
+    durationInFrames: FLAT_STARTER_DURATION,
+    width: 1920,
+    height: 1080,
+    component: FlatStarter,
+  },
+  {
+    id: "Example-ModeFlatVertical",
+    project: "example",
+    title: "Mode: flat (vertical)",
+    fps: FLAT_STARTER_FPS,
+    durationInFrames: FLAT_STARTER_DURATION,
+    width: 1080,
+    height: 1920,
+    component: FlatStarter,
+  },
+  {
+    id: "Example-Mode3d",
+    project: "example",
+    title: "Mode: 3D",
+    fps: SOLID_STARTER_FPS,
+    durationInFrames: SOLID_STARTER_DURATION,
+    width: 1920,
+    height: 1080,
+    component: SolidStarter,
+  },
+  {
+    id: "Example-Mode3dVertical",
+    project: "example",
+    title: "Mode: 3D (vertical)",
+    fps: SOLID_STARTER_FPS,
+    durationInFrames: SOLID_STARTER_DURATION,
+    width: 1080,
+    height: 1920,
+    component: SolidStarter,
+  },
+  {
+    id: "Example-ModeFootage",
+    project: "example",
+    title: "Mode: footage",
+    fps: FOOTAGE_STARTER_FPS,
+    durationInFrames: FOOTAGE_STARTER_DURATION,
+    width: 1920,
+    height: 1080,
+    component: FootageStarter,
+  },
+  {
+    id: "Example-ModeFootageVertical",
+    project: "example",
+    title: "Mode: footage (vertical)",
+    fps: FOOTAGE_STARTER_FPS,
+    durationInFrames: FOOTAGE_STARTER_DURATION,
+    width: 1080,
+    height: 1920,
+    component: FootageStarter,
   },
 ];
