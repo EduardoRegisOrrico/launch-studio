@@ -1,15 +1,17 @@
 #!/usr/bin/env node
 import fs from "node:fs";
 import path from "node:path";
-import { ROOT as root, readConfig } from "./lib/studio.mjs";
+import { MODES, filesFor } from "./lib/modes.mjs";
+import { ROOT as root, parseArgs, readConfig } from "./lib/studio.mjs";
 
 const vertical = process.argv.includes("--vertical");
-const [rawProject, rawSlug, rawSeconds = "25"] = process.argv
-  .slice(2)
-  .filter((arg) => !arg.startsWith("--"));
+const { positional, flags } = parseArgs(process.argv.slice(2).filter((arg) => arg !== "--vertical"));
+const [rawProject, rawSlug, rawSeconds] = positional;
+const mode = flags.mode ?? "screen";
 
-if (!rawProject || !rawSlug) {
-  console.error("Usage: pnpm new:video <project-slug> <video-slug> [seconds=25] [--vertical]");
+if (!rawProject || !rawSlug || !Object.hasOwn(MODES, mode)) {
+  console.error(`Usage: pnpm new:video <project-slug> <video-slug> [seconds=25] [--mode ${Object.keys(MODES).join("|")}] [--vertical]`);
+  for (const [name, { about }] of Object.entries(MODES)) console.error(`  ${name.padEnd(8)} ${about}`);
   console.error("Example: pnpm new:video my-app summer-launch 30");
   process.exit(1);
 }
@@ -17,6 +19,7 @@ if (!rawProject || !rawSlug) {
 const project = rawProject.toLowerCase().replace(/[^a-z0-9-]/g, "-");
 const slug = rawSlug.toLowerCase().replace(/[^a-z0-9-]/g, "-");
 const seconds = Math.max(5, Number(rawSeconds) || 25);
+if (mode !== "screen" && rawSeconds) console.warn(`The ${mode} film is 16 s, cut to its song. To change that, change the times in the film's file.`);
 
 const toPascal = (s) =>
   s
@@ -35,7 +38,9 @@ const codeName = (s) => s.replace(/^(?=\d)/, "_");
 const projectPascal = toPascal(project);
 const slugPascal = toPascal(slug);
 const componentName = codeName(`${slugPascal}Video`);
-const durationConst = codeName(`${slug.toUpperCase().replace(/-/g, "_")}_DURATION`);
+const constant = codeName(slug.toUpperCase().replace(/-/g, "_"));
+const durationConst = `${constant}_DURATION`;
+const fpsConst = mode === "screen" ? undefined : `${constant}_FPS`;
 const compositionId = `${projectPascal}-${slugPascal}`;
 
 /** Placeholder copy, in the language set in studio.config.json. */
@@ -237,12 +242,20 @@ const DemoScene: React.FC = () => {
 };
 `;
 
-fs.writeFileSync(videoFile, componentCode, "utf8");
+const files =
+  mode === "screen"
+    ? { [`${componentName}.tsx`]: componentCode }
+    : filesFor(mode, { root, project, slug, language: readConfig().language, brandImport, component: componentName, constant });
+for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(videoDir, name), text, "utf8");
 
 // Register in src/registry.ts
 const registryPath = path.join(root, "src", "registry.ts");
 let registry = fs.readFileSync(registryPath, "utf8");
-const importLine = `import { ${durationConst}, ${componentName} } from "./projects/${project}/${slug}/${componentName}";`;
+// Two projects can each have a video called "launch". The second one goes by its project's name here.
+const taken = new RegExp(`\\b${componentName}\\b`).test(registry);
+const listed = (name) => (taken ? `${codeName(projectPascal)}_${name}` : name);
+const imports = [durationConst, fpsConst, componentName].filter(Boolean).map((name) => (taken ? `${name} as ${listed(name)}` : name));
+const importLine = `import { ${imports.join(", ")} } from "./projects/${project}/${slug}/${componentName}";`;
 
 if (!registry.includes(importLine)) {
   const firstExportIdx = registry.indexOf("export const VIDEO_REGISTRY");
@@ -257,11 +270,11 @@ const entry = (suffix, width, height) => `  {
     id: "${compositionId}${suffix}",
     project: "${project}",
     title: "${slugPascal}${suffix && " (vertical)"}",
-    fps: 30,
-    durationInFrames: ${durationConst},
+    fps: ${fpsConst ? listed(fpsConst) : 30},
+    durationInFrames: ${listed(durationConst)},
     width: ${width},
     height: ${height},
-    component: ${componentName},
+    component: ${listed(componentName)},
   },
 `;
 // Both formats share one component: scenes read their layout from useFormat().
@@ -271,6 +284,7 @@ registry = registry.replace(/\n\];\s*$/, `\n${entryBlock}\n`);
 fs.writeFileSync(registryPath, registry, "utf8");
 
 console.log(`Scaffolded video: ${videoFile}`);
+if (mode !== "screen") console.log(`Its words:        ${path.join(videoDir, "words.ts")}`);
 console.log(`Assets folder:    ${publicDir}`);
 console.log(`References:       ${referencesFile}`);
 console.log(`Composition ID:   ${compositionId}${vertical ? ` and ${compositionId}Vertical` : ""}`);

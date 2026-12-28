@@ -17,7 +17,7 @@ const COMMANDS = {
   "Make a video": {
     study: ["Measure how a reference video is built: study <file.mp4>", node("study.mjs")],
     brand: ['New brand: brand <project> "<Name>" "#6366f1" <light|dark>', node("new-brand.mjs")],
-    video: ["New video: video <project> <slug> <seconds> [--vertical]", node("new-video.mjs")],
+    video: ["New video: video <project> <slug> <seconds> [--mode screen|flat|3d|footage] [--vertical]", node("new-video.mjs")],
     studio: ["Open Remotion Studio to preview and scrub", remotion("studio")],
     still: ["One frame as a picture: still <VideoId> <file.png> --frame=30", remotion("still", "src/index.ts")],
     audit: ["Contact sheets and measured problems: audit <VideoId>", node("audit.mjs")],
@@ -30,12 +30,15 @@ const COMMANDS = {
     voice: ['Narration, free: voice --out <file.mp3> --text "..." [--voice F4] [--lang en]', node("voice/cli.mjs", "voice")],
     music: ['Music: music --out <file.mp3> --prompt "..." --seconds 30', node("elevenlabs/cli.mjs", "music")],
     sfx: ['Sound effect: sfx --out <file.mp3> --prompt "..."', node("elevenlabs/cli.mjs", "sfx")],
+    words: ["What is said in a recording, word by word: words <file>", node("voice/words.mjs")],
     beats: ["Find the beats of a song: beats <file.mp3>", node("audio/beats.mjs")],
   },
   "Clips and recordings": {
     clip: ['AI clip: clip --video <project>/<slug> --name <clip> --prompt "..." (prints the price first)', node("clips/generate.mjs")],
     models: ["Video models your account can use", node("clips/models.mjs")],
     "clip-add": ["Bring in a clip made elsewhere", node("clips/add.mjs")],
+    "clip-own": ["Bring in a clip you filmed: clip-own --from <file> --video <project>/<slug>", node("clips/own.mjs")],
+    "clip-match": ["Give the clips of a video one look: clip-match --video <project>/<slug>", node("clips/match.mjs")],
     capture: ["Record a web app: capture --script <scenario.json> --out <file.mp4>", node("capture/cli.mjs")],
   },
 };

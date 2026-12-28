@@ -1,6 +1,6 @@
 ---
 name: launch-video
-description: Create, edit, visually audit, and export polished product launch & changelog videos (Linear / Notion style) for any project, using the Launch Studio (Remotion) folder on this computer. Reads the project's own files first and uses its design. Use when the user asks to make a launch video, feature announcement video, changelog video, or product demo video.
+description: Create, edit, visually audit, and export polished product launch & changelog videos (Linear / Notion style) for any project, using the Launch Studio (Remotion) folder on this computer. Reads the project's own files first and uses its design. Can start as a screen demo, a flat 2D film, a 3D film, or live footage from an AI or filmed by the user. Use when the user asks to make a launch video, feature announcement video, changelog video, or product demo video, in 3D, or with their own clips.
 ---
 
 # Launch Video
@@ -26,6 +26,7 @@ Run shell commands from `$STUDIO`.
 - **Motion kit:** `src/kit/` (`Stage`, `DeviceFrame`, `CameraRig`, `CapturedDemo`, `EditedVideo`, `Spotlight`, `CalloutPath`, `KineticHeadline`, `FeatureBadge`, `CursorLayer`, `CaptionTrack`, `CaptionBar`, `SyncedCaptions`, `OutroCard`, `AudioBed`, `SfxTrack`, `createEdit`, `tightenCapture`, `fitMusic`, `useFormat`, `zoomBlur`, `whipPan`, `blurDissolve`, `useBeatPulse`, `cueFrame`, `SPRINGS`)
 - **Worked example:** `src/projects/_example/StarterLaunch.tsx`. Read it before building: one finished video in both formats, cut to the music. A text cursor becomes a button, three files, a scene and the bar of the logo (recipe 9 explains how)
 - **More motion blocks:** the `@remocn` registry in `components.json` (`pnpm dlx shadcn@latest add @remocn/<component>`)
+- **Kinds of video:** [MODES.md](./MODES.md): screen, flat, 3D and live footage, each with a film to start from
 - **Shot recipes and review checklist:** read [SHOT_RECIPES.md](./SHOT_RECIPES.md) before designing scenes and [CRITIC_RUBRIC.md](./CRITIC_RUBRIC.md) before exporting
 - **Videos:** `src/projects/<project>/<slug>/`
 - **Recordings, screenshots, sound:** `public/projects/<project>/<slug>/`. MP4s there are temporary working files
@@ -83,7 +84,13 @@ Before the storyboard, study 3 or 4 launch films that match the product, the ann
 
 ---
 
-## Step 1c: AI-Generated Footage (optional)
+## Step 1c: Choose the Kind of Video
+
+There are four: `screen`, `flat`, `3d` and `footage`. Read [MODES.md](./MODES.md). If the user said which one they want, take it. If not, ask once and suggest one, with a reason from their product. The answer decides what you have to collect, so ask before you record or generate anything.
+
+**The user has videos of their own:** `pnpm clip:own --from <file> --video <project>/<slug>` brings them in, `pnpm audio:words` writes down what is said in them, and `pnpm clip:match` gives them one look. MODES.md says how.
+
+### AI-generated footage (optional)
 
 Runway and Higgsfield can make short live-action or atmospheric clips. Use them for what a screen recording cannot show: a hook with a person or place, a texture, a transition.
 
@@ -132,8 +139,10 @@ For a story where each step causes the next, consider **recipe 9, One Shape, No 
 
 1. Scaffold and register the video:
    ```bash
-   pnpm new:video <project> <slug> <seconds> [--vertical]
+   pnpm new:video <project> <slug> <seconds> [--vertical]              # screen
+   pnpm new:video <project> <slug> --mode flat|3d|footage [--vertical]  # a finished 16 s film to change
    ```
+   With `--mode`, change `words.ts` first, then the film where the story asks for it.
    Both formats share one component. Read layout from `useFormat()`: `pick(horizontal, vertical)` for sizes, `safe` for the area Reels/Shorts/TikTok don't cover with their own UI.
 2. **Sound first (lock the rhythm before the scene lengths).** [video-sound](../video-sound/SKILL.md) has the levels, the checks and the repairs. Narration needs no account: `audio:tts` has a free voice. `audio:music` and `audio:sfx` need the user's ElevenLabs account. Without it, use the user's own track, or the starter sounds alone. Never print a key.
    - **Music and its beats:**
@@ -187,4 +196,4 @@ pnpm export <CompositionId> out/<project> <posterFrame>
 - `<id>-changelog.mp4`: light, muted, 1280 px on the long side, for an inline `<video autoPlay muted loop playsInline>`.
 - `<id>-poster.png`: for `<video poster="...">`.
 
-If the user wants the changelog files in their app (e.g. `public/changelog/`), copy them there and report paths and sizes. Once the user has everything, run `pnpm media:clean`. It deletes the MP4s in `public/projects/` and `out/` for **every** video in the studio, so check first that nothing else is waiting there. Clips in `generated/` are kept, because they cost money.
+If the user wants the changelog files in their app (e.g. `public/changelog/`), copy them there and report paths and sizes. Once the user has everything, run `pnpm media:clean`. It deletes the MP4s in `public/projects/` and `out/` for **every** video in the studio, so check first that nothing else is waiting there. Clips in `generated/` and `own/` are kept: the first cost money, the second are the user's.

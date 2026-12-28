@@ -90,6 +90,17 @@ Paste this into your agent:
 
 > Install Launch Studio: clone https://github.com/EduardoRegisOrrico/launch-studio.git into a folder I will keep, run `pnpm install` in it, then `pnpm launch doctor` and fix what it reports. Run `pnpm launch connect`, show me the links it wants to make, and make them with `--yes` when I agree. Then read `skills/launch-video/SKILL.md`. Do not ask me for keys. There is a free voice: tell me to run `pnpm launch setup` if I want ElevenLabs voices or AI clips.
 
+## Four kinds of video
+
+Say which one you want, or let the agent suggest one:
+
+| | What it is | Ask for it like this |
+|---|---|---|
+| **Screen** | Your product in a window, with a camera that follows the clicks | "Make a launch video that shows how it works" |
+| **Flat** | 2D. One line in your color types, wipes and opens your product | "Make it flat and graphic" |
+| **3D** | Solid letters, your logo as an object, your product on a laptop or a phone | "Make it in 3D" |
+| **Footage** | Real scenes with one colored shape on top. The clips are yours, or an AI makes them | "Use these videos from my phone", "make it like an ad with people in it" |
+
 ## How it uses your project
 
 | | Your project | Launch Studio |
@@ -188,6 +199,7 @@ Borrow the structure, never the footage. Lowkey is an independent site and is no
 ```bash
 pnpm new:brand my-app "My App" "#6366f1" dark --from app/globals.css,public/logo.svg   # then copy the rest of the design in
 pnpm new:video my-app summer-launch 30 --vertical   # 16:9 and 9:16 from one component
+pnpm new:video my-app big-release --mode 3d         # or flat, or footage: a finished film to change
 # put recordings and screenshots in public/projects/my-app/summer-launch/
 pnpm study:video ~/Downloads/reference.mp4          # how a video you like is built
 pnpm studio                                         # preview
@@ -227,17 +239,27 @@ pnpm clip:generate --video my-app/summer-launch --name waves --prompt "Slow aeri
 pnpm clip:generate --video my-app/summer-launch --name waves --prompt "Slow aerial shot of calm waves at dawn" --approve-usd 0.85
 ```
 
-Clips made anywhere else come in with `pnpm clip:add`. `pnpm media:clean` deletes temporary recordings and renders, and keeps generated clips.
+Clips made anywhere else come in with `pnpm clip:add`. Your own come in like this:
+
+```bash
+pnpm clip:own --from ~/Downloads/IMG_0412.MOV --video my-app/summer-launch   # normal colors, upright, without the place
+pnpm audio:words public/projects/my-app/summer-launch/own/img-0412.mp4       # what is said in it, word by word
+pnpm clip:match --video my-app/summer-launch                                # one look for all the clips
+```
+
+All of this happens on your computer. `audio:words` knows 25 European languages, and downloads about 700 MB the first time. With the words, the agent can cut out the silences and write the captions.
+
+`pnpm media:clean` deletes temporary recordings and renders, and keeps generated clips and your own.
 
 ## Folders
 
 | Folder | What is in it |
 |---|---|
-| `src/kit/` | Camera, device frames, captions, transitions, beat sync |
+| `src/kit/` | Camera, device frames, captions, transitions, beat sync. `flat/` and `three/` draw the 2D and 3D films |
 | `src/projects/<project>/<video>/` | One folder per video |
 | `src/brands/` | The design of each product, copied from its own project |
 | `public/projects/`, `public/brands/` | Recordings, sound, logos |
-| `skills/launch-video/` | The workflow, shot recipes and review checklist |
+| `skills/launch-video/` | The workflow, the four kinds of video, shot recipes and review checklist |
 | `skills/video-script/`, `skills/video-sound/`, `skills/video-study/` | Words, sound, and how to learn from a reference video |
 | `skills/film-idea/`, `skills/song-cut/`, `skills/one-object/`, `skills/moving-words/` | The idea, cuts on the beat, one object from scene to scene, and text that acts. With code to copy |
 | `scripts/`, `bin/` | The commands |

@@ -4,17 +4,17 @@ import path from "node:path";
 import { SLUG, StudioError, findVideo, relative } from "../lib/studio.mjs";
 import { download } from "./download.mjs";
 
-/** Where a clip lives: public/projects/<project>/<slug>/generated/<name>.mp4 */
-export function clipPaths(video, name) {
+/** Where a clip lives: public/projects/<project>/<slug>/generated/<name>.mp4, or own/ for one the person filmed */
+export function clipPaths(video, name, folder = "generated") {
   if (!SLUG.test(name ?? "")) throw new StudioError(`The clip name takes lowercase letters, numbers and hyphens, got "${name}".`);
   const { project, slug, assets } = findVideo(video);
-  const dir = path.join(assets, "generated");
+  const dir = path.join(assets, folder);
   return {
     dir,
     file: path.join(dir, `${name}.mp4`),
     meta: path.join(dir, `${name}.meta.json`),
     pending: path.join(dir, `${name}.pending.json`),
-    source: `projects/${project}/${slug}/generated/${name}.mp4`,
+    source: `projects/${project}/${slug}/${folder}/${name}.mp4`,
   };
 }
 
@@ -22,11 +22,11 @@ export function assertFree(paths, force) {
   if (fs.existsSync(paths.file) && !force) throw new StudioError(`${relative(paths.file)} already exists. Pick another name, or use --force to replace it.`);
 }
 
-function inspect(file) {
+export function inspect(file) {
   let probe;
   try {
     probe = JSON.parse(
-      execFileSync("ffprobe", ["-v", "error", "-show_entries", "stream=codec_type,codec_name,width,height,r_frame_rate:format=duration", "-of", "json", file], {
+      execFileSync("ffprobe", ["-v", "error", "-show_entries", "stream=codec_type,codec_name,width,height,r_frame_rate,avg_frame_rate,color_transfer:format=duration", "-of", "json", file], {
         encoding: "utf8",
         stdio: ["ignore", "pipe", "ignore"],
       }),
@@ -38,14 +38,22 @@ function inspect(file) {
   const video = probe.streams.find((stream) => stream.codec_type === "video");
   const seconds = Number(probe.format.duration);
   if (!video || !(seconds > 0)) throw new StudioError("The file has no video in it.");
-  const [num, den] = video.r_frame_rate.split("/").map(Number);
+  const rate = (fraction) => {
+    const [num, den] = fraction.split("/").map(Number);
+    return Number((num / den).toFixed(3));
+  };
   return {
-    width: video.width,
-    height: video.height,
-    fps: Number((num / den).toFixed(3)),
-    durationSec: Number(seconds.toFixed(3)),
-    codec: video.codec_name,
-    audio: probe.streams.some((stream) => stream.codec_type === "audio"),
+    facts: {
+      width: video.width,
+      height: video.height,
+      fps: rate(video.r_frame_rate),
+      durationSec: Number(seconds.toFixed(3)),
+      codec: video.codec_name,
+      audio: probe.streams.some((stream) => stream.codec_type === "audio"),
+    },
+    /** Phones film at a rate that wanders, and this is what it comes to */
+    averageFps: rate(video.avg_frame_rate),
+    transfer: video.color_transfer,
   };
 }
 
@@ -72,7 +80,7 @@ export async function importClip({ from, video, name, origin, force = false, fro
       if (!fs.existsSync(from)) throw new StudioError(`No file at ${from}.`);
       fs.copyFileSync(from, temp);
     }
-    const facts = inspect(temp);
+    const { facts } = inspect(temp);
     fs.renameSync(temp, paths.file);
     fs.writeFileSync(paths.meta, `${JSON.stringify({ kind: "clip", ...origin, addedAt: new Date().toISOString().slice(0, 10), ...facts }, null, 2)}\n`);
 

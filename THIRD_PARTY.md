@@ -42,6 +42,17 @@ Not in this repository. The first narration downloads it from npm to `.launch-st
 - **Engine:** [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), under the Apache License 2.0.
 - **Packages with the model's files:** `@3sln/donki-lle-voice-multi`, `-2` and `-3`.
 
+## Finding the words of a recording
+
+Not in this repository. The first `pnpm audio:words` downloads it to `.launch-studio/words/`, and `scripts/voice/words.mjs` checks every model file.
+
+- **Model:** [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) by NVIDIA, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), [converted for sherpa-onnx](https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8).
+- **Engine:** [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), under the Apache License 2.0.
+
+## three.js
+
+Installed as a package, under the [MIT license](https://github.com/mrdoob/three.js/blob/dev/LICENSE). It draws the 3D films.
+
 ## Sounds
 
 The starter sounds in `public/sfx/` and the example's song are built from math by `scripts/audio/starter-sounds.mjs`. No recording or sample is in them. They are part of this project and under its license.
