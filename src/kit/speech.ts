@@ -72,7 +72,7 @@ export const talk = (src: string, words: TimedWord[], { from = 0, what = "Talkin
   for (const [i, cut] of speechCuts(words, options).entries()) {
     const start = to;
     to += cut.out - cut.in;
-    takes.push({ src, what, from: start, to, in: cut.in, zoom: zooms[i % zooms.length], focus, look, volume });
+    takes.push({ src, what, from: start, to, in: cut.in, zoom: zooms[i % zooms.length], focus, look, volume, voice: true });
     const moved = (ms: number) => Math.round(ms + (start - cut.in) * 1000);
     for (const { word, startMs, endMs } of words) if (startMs > cut.in * 1000 - 1 && endMs < cut.out * 1000 + 1) said.push({ word, startMs: moved(startMs), endMs: moved(endMs) });
   }

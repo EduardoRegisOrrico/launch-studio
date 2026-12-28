@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFile, execFileSync } from "node:child_process";
+import { execFile, execFileSync, spawnSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -62,6 +62,39 @@ test("only the part that was asked for comes in, and nothing is replaced by acci
   const edge = await bring("--from", warm, "--name", "edge", "--start", "0.99");
   assert.match(edge.output, /there is nothing from 0\.99/);
   fs.rmSync(own("part.mp4"));
+});
+
+test("a clip with too few pictures says at which speed it moves evenly", async () => {
+  const file = studio.at("archive.mp4");
+  // 24 pictures a second, and in the second half each one is there twice
+  await run("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "color=c=white:s=320x180:r=24:d=4", "-f", "lavfi", "-i", "color=c=red:s=80x80:r=24:d=4", "-filter_complex", "[0][1]overlay=x='2*if(lt(n,48),n,48+2*floor((n-48)/2))':y=50:format=rgb", "-pix_fmt", "yuv420p", file]);
+  const { code, output } = await bring("--from", file);
+  assert.equal(code, 0, output);
+  assert.match(output, /24 pictures a second\. In a film of 30 it moves evenly at speed: 1\.25/);
+  assert.match(output, /From (1\.9|2|2\.0|2\.1) to (3\.8|3\.9)s it holds only 12 pictures a second.*speed: 2\.5/);
+  fs.rmSync(own("archive.mp4"));
+});
+
+// The real models, where they are already on this computer. LAUNCH_STUDIO_TEST_VOICE downloads them, as the checks on GitHub do.
+const ears = process.env.LAUNCH_STUDIO_WORDS ?? path.resolve(import.meta.dirname, "../.launch-studio/words");
+const skip = !fs.existsSync(path.join(ears, "model/dpdfnet2_48khz_hr.onnx")) && !process.env.LAUNCH_STUDIO_TEST_VOICE && "the model is not on this computer";
+
+test("the noise of a clip is taken out, and its picture and length stay", { skip, timeout: 300_000 }, async () => {
+  const file = studio.at("noisy.mp4");
+  await run("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "testsrc2=s=320x180:r=30:d=3", "-f", "lavfi", "-i", "anoisesrc=d=3:a=0.1:c=pink", "-pix_fmt", "yuv420p", "-c:a", "aac", file]);
+  process.env.LAUNCH_STUDIO_WORDS = ears;
+  const out = studio.at("clean.wav");
+  const cleaned = await script("voice/clean.mjs", file, "--out", out);
+  assert.equal(cleaned.code, 0, cleaned.output);
+  const level = (sound) => Number(/mean_volume: ([-\d.]+)/.exec(spawnSync("ffmpeg", ["-hide_banner", "-i", sound, "-af", "volumedetect", "-f", "null", "-"], { encoding: "utf8" }).stderr)[1]);
+  assert.ok(level(out) < level(file) - 15, `${level(file)} to ${level(out)} dB`);
+  const { code, output } = await bring("--from", file, "--clean");
+  assert.equal(code, 0, output);
+  assert.match(output, /noise taken out/);
+  const lengths = probe(own("noisy.mp4")).streams.map(({ duration }) => Number(duration));
+  assert.ok(lengths.every((length) => Math.abs(length - 3) < 0.08), JSON.stringify(lengths));
+  assert.deepEqual(fs.readdirSync(own("")).filter((name) => name.includes(".part.")), []);
+  fs.rmSync(own("noisy.mp4"));
 });
 
 test("clips with different tints are brought together", async () => {

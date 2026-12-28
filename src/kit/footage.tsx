@@ -1,6 +1,7 @@
 import { type CSSProperties, useId } from "react";
 import { AbsoluteFill, Audio, Img, interpolate, OffthreadVideo, Sequence, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { FONTS } from "./fonts";
+import { heard } from "./render";
 import { isThere } from "./screens";
 
 /** Moves the colors of a clip: red, green and blue times `gain` plus `lift`. `pnpm clip:match` works these out. */
@@ -30,6 +31,8 @@ export interface Take {
   look?: Look;
   /** The clip's own sound, 0 to 1 (default 0: silent) */
   volume?: number;
+  /** Its sound is somebody speaking, so `pnpm audit:video` checks that it can be understood. `talk()` sets it */
+  voice?: boolean;
   /** Its sound starts this many seconds before the picture (default 0). A cut is softer when sound and picture don't change together */
   lead?: number;
   /** Its sound goes on this many seconds after the picture (default 0) */
@@ -111,7 +114,7 @@ const Sound: React.FC<{ take: Take }> = ({ take }) => {
   const early = Math.min(lead, from, first / speed);
   const start = Math.round((from - early) * fps);
   const length = Math.round((to + tail) * fps) - start;
-  if (volume <= 0 || isPhoto(take.src) || !isThere(take.src)) return null;
+  if (volume <= 0 || !heard(take.voice ? "voice" : "rest") || isPhoto(take.src) || !isThere(take.src)) return null;
   return (
     <Sequence name={`Sound: ${take.what}`} from={start} durationInFrames={length} layout="none">
       <Audio

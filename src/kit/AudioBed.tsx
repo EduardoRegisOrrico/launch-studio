@@ -1,5 +1,8 @@
 import { Audio, interpolate, Sequence, staticFile, useVideoConfig } from "remotion";
 import type { MusicFit } from "./beats";
+import { heard } from "./render";
+import { speechDucking } from "./speech";
+import type { TimedWord } from "./SyncedCaptions";
 
 export interface DuckingRange {
   /** Frame when narration begins */
@@ -13,9 +16,16 @@ interface AudioBedProps {
   src: string;
   /** Base volume when no narration is playing (default 0.22) */
   volume?: number;
-  /** Volume when ducked under narration (default 0.08) */
+  /** Volume when ducked under narration (default 0.08, or 0.14 with `words`, and less when `volume` is low) */
   duckVolume?: number;
-  /** Frame ranges where narration plays so music automatically ducks */
+  /**
+   * What is said, from `pnpm audio:tts`, `pnpm audio:words` or `talk()`: the music steps back under every stretch of
+   * it, and comes back in the pauses.
+   */
+  words?: TimedWord[];
+  /** Frame on which that voice starts (default 0) */
+  wordsFrom?: number;
+  /** Frame ranges where the music steps back, when there are no words to read them from */
   duckingRanges?: DuckingRange[];
   fadeInFrames?: number;
   fadeOutFrames?: number;
@@ -51,14 +61,17 @@ const SPLICE = 4;
 export const AudioBed: React.FC<AudioBedProps> = ({
   src,
   volume = 0.22,
-  duckVolume = 0.08,
+  words,
+  wordsFrom = 0,
   duckingRanges = [],
+  duckVolume = words ? Math.min(0.14, volume * 0.5) : Math.min(0.08, volume * 0.364),
   fadeInFrames = 24,
   fadeOutFrames = 36,
   loop = true,
   fit,
 }) => {
-  const { durationInFrames } = useVideoConfig();
+  const { durationInFrames, fps } = useVideoConfig();
+  const ranges = words ? [...duckingRanges, ...speechDucking(words, fps, wordsFrom)] : duckingRanges;
 
   const resolveVolume = (frame: number): number => {
     const enter =
@@ -81,10 +94,11 @@ export const AudioBed: React.FC<AudioBedProps> = ({
           )
         : 1;
 
-    const level = volume + (duckVolume - volume) * duckAt(frame, duckingRanges);
+    const level = volume + (duckVolume - volume) * duckAt(frame, ranges);
     return Math.max(0, level * enter * exit);
   };
 
+  if (!heard("rest")) return null;
   if (!fit) return <Audio src={staticFile(src)} volume={resolveVolume} loop={loop} />;
 
   if (!fit.jump) {
@@ -138,6 +152,7 @@ export const NarrationTrack: React.FC<NarrationTrackProps> = ({
   volume = 1,
   playbackRate = 1,
 }) => {
+  if (!heard("voice")) return null;
   return (
     <Sequence from={from} layout="none">
       <Audio
@@ -166,6 +181,7 @@ export const SfxCue: React.FC<SfxCueProps> = ({
   atFrame,
   volume = 0.45,
 }) => {
+  if (!heard("rest")) return null;
   return (
     <Sequence from={atFrame} layout="none">
       <Audio src={staticFile(src)} volume={volume} />

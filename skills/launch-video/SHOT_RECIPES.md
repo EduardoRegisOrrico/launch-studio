@@ -2,7 +2,7 @@
 
 Curated SaaS launch & changelog camera grammar mapped directly to `src/kit/` primitives.
 Pick 4–6 recipes per 20–35s video so every scene has distinct visual energy instead of repeating the same static frame.
-Recipe 9 is the exception: it is the structure of a whole video, without cuts.
+Recipe 9 is the exception: it is the structure of a whole video, without cuts. Recipe 10 is its main move, and works in any film.
 
 ---
 
@@ -129,7 +129,40 @@ Recipe 9 is the exception: it is the structure of a whole video, without cuts.
 - **Moves:** a strip covers only a quarter of a second at 60 fps. Give each change its own range: `--frames 400-470` prints the dive as `motion-f429.png`.
 - **Handovers:** the sheets show two frames per second and step over them. Compare stills from both sides: `pnpm still src/index.ts <Id> out/f408.png --frame=408`, then 409.
 - **Cursor:** a still of frame 0 in both formats shows whether `l.caret` still follows the headline.
-- **Sound:** the audit measures loudness, clipping and gaps, not sync. Check sync with the whoosh formula above.
+- **Sound:** the audit measures loudness, clipping, gaps, the voice over the music and what a phone plays, not sync. Check sync with the whoosh formula above.
+
+---
+
+## 10. One Shape Turns Into Another (`0.3–0.7s`, `10–20f`)
+**Use when:** One thing becomes the next: a line opens into a window, a button into a checkmark, the window into the logo. It is also the way over a cut, because the eye follows the shape.
+- **Primitive:** `<Morph stops={[...]} />`, once, above all scenes. Each stop is a whole outline in pixels, and the frame on which it is there:
+  ```tsx
+  const LOGO = "M12 2L22 20H2Z M4 22H20V24H4Z"; // the `d` of the logo's SVG
+  <Morph
+    stops={[
+      { at: 0, d: boxPath({ x: W / 2, y: 700, w: 620, h: 14 }, 99), color: brand.colors.primary },
+      { at: 150, d: boxPath({ x: W / 2, y: H / 2, w: 1400, h: 790 }, 26), frames: 20 },
+      { at: 390, d: fitPath(LOGO, { x: W / 2, y: H * 0.4, w: 240, h: 240 }), frames: 22 },
+    ]}
+  >
+    {(stop, progress) => (stop === 1 ? <ScreenView screen={SCREEN} /> : null)}
+  </Morph>
+  ```
+- **Parts:** when the next shape has more parts, they split off, and holes open from a point. A split reads best when it is short (5 frames) and lands on a hit.
+- **`melt`** (default 0.3) lets the side in front leave first, like something soft. Use 0 for a hard, technical look.
+- **What is inside** is cut out by the outline. Fade it in during the last third of the way, and out during the first.
+- **Rules:** one color, or two that are close. Not more than one such change every two seconds. Simple outlines: a logo with fine lines turns to noise on the way, so take its largest part first and let the rest appear on the hit.
+- **Over a cut:** put `at` so that the shape has done a third of its way when the picture changes.
+
+---
+
+## 11. A Loop Without a Seam (`3–8s`)
+**Use when:** The film plays in a circle: a hero on a web page, a screen at an event, a GIF in a README.
+- **Best:** make everything come back by itself. Whatever turns or drifts does a whole number of rounds in the length of the film: `Math.sin((frame / durationInFrames) * Math.PI * 2)`.
+- **Otherwise:** `<SeamlessLoop>` around the scene. It plays on for half a second after the end, and that tail fades out over the start. It works for drifting shapes, clouds, water and footage. A headline would be there twice for a moment: keep text still over the seam, or outside of it.
+- **Sound:** none. A page plays it silent.
+- **Check:** `pnpm audit:video <Id> --loop` compares the last frame with the first.
+- **Export:** `pnpm export <Id>`, and use the `-changelog.mp4` with `<video autoPlay muted loop playsInline>`.
 
 ---
 

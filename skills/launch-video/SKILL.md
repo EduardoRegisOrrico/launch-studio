@@ -179,7 +179,7 @@ For a story where each step causes the next, consider **recipe 9, One Shape, No 
    pnpm audit:video <CompositionId>            # and <CompositionId>Vertical when it exists
    pnpm audit:video <CompositionId> --frames 300-450   # re-check one part after a fix
    ```
-   Fix the measured problems it prints, then open every `sheet-N.png` and `motion-fN.png` it lists and inspect them with the 5 lenses of [CRITIC_RUBRIC.md](./CRITIC_RUBRIC.md). Fix every blocker and review again. For one full-size frame: `pnpm still src/index.ts <CompositionId> out/f30.png --frame=30`.
+   It measures what the eye and the ear notice and a still can't show: movement that stutters or shakes, a voice too close to the music, sound that a phone can't play. Fix the problems it prints, then open every `sheet-N.png` and `motion-fN.png` it lists and inspect them with the 5 lenses of [CRITIC_RUBRIC.md](./CRITIC_RUBRIC.md). Fix every blocker and review again. For one full-size frame: `pnpm still src/index.ts <CompositionId> out/f30.png --frame=30`.
 2. **Edit together:** offer `pnpm studio`, so the user can scrub the timeline in the browser while asking for changes in plain words (*"hold 1s longer on the zoom"*).
 
 ---
@@ -195,5 +195,16 @@ pnpm export <CompositionId> out/<project> <posterFrame>
 - `<id>.mp4`: full-size master (X, YouTube, LinkedIn; Reels/Shorts for the vertical cut), BT.709 so brand colors are exact, sound mastered to -17 LUFS. `scripts/mastering.json` holds per-video exceptions.
 - `<id>-changelog.mp4`: light, muted, 1280 px on the long side, for an inline `<video autoPlay muted loop playsInline>`.
 - `<id>-poster.png`: for `<video poster="...">`.
+
+**To lay it over something else** (a title, a badge or an animated logo for another video, or for a page with its own background), add `--transparent`. It writes `<id>-transparent.mov` for an editor such as Premiere, Final Cut or DaVinci Resolve, `.webm` for Chrome, Edge and Firefox, and on a Mac also `-safari.mov`:
+
+```html
+<video autoplay muted loop playsinline>
+  <source src="badge-transparent-safari.mov" type='video/mp4; codecs="hvc1"' />
+  <source src="badge-transparent.webm" type="video/webm" />
+</video>
+```
+
+`<Stage>` leaves its background, light and grain out then. A film that paints its own page asks the kit: `backgroundColor: seeThrough ? undefined : PAGE`. The command says so when nothing is see-through.
 
 If the user wants the changelog files in their app (e.g. `public/changelog/`), copy them there and report paths and sizes. Once the user has everything, run `pnpm media:clean`. It deletes the MP4s in `public/projects/` and `out/` for **every** video in the studio, so check first that nothing else is waiting there. Clips in `generated/` and `own/` are kept: the first cost money, the second are the user's.

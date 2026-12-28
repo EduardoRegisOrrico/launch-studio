@@ -1,6 +1,7 @@
 import { noise2D } from "@remotion/noise";
 import type { ReactNode } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
+import { seeThrough } from "./render";
 import type { BrandTokens } from "./types";
 
 interface StageProps {
@@ -25,7 +26,7 @@ const GRAIN_SVG = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/
 /**
  * Full-bleed stage driven by a project's BrandTokens.
  * Layers organic noise-driven lighting, architectural grid, subtle film grain,
- * and a studio vignette for rich SaaS launch depth.
+ * and a studio vignette for rich SaaS launch depth. `pnpm export --transparent` leaves all of these out.
  */
 export const Stage: React.FC<StageProps> = ({
   brand,
@@ -59,14 +60,14 @@ export const Stage: React.FC<StageProps> = ({
   return (
     <AbsoluteFill
       style={{
-        backgroundColor: bg,
+        backgroundColor: seeThrough ? undefined : bg,
         color: brand.colors.textPrimary,
         fontFamily: brand.fonts.body,
         overflow: "hidden",
       }}
     >
       {/* Top wash / organic ambient brand lighting */}
-      {glow && (
+      {glow && !seeThrough && (
         <AbsoluteFill style={{ pointerEvents: "none", opacity: glowOpacity }}>
           <div
             style={{
@@ -85,7 +86,7 @@ export const Stage: React.FC<StageProps> = ({
       )}
 
       {/* Subtle architectural dot/line grid */}
-      {grid && (
+      {grid && !seeThrough && (
         <AbsoluteFill
           style={{
             pointerEvents: "none",
@@ -102,7 +103,7 @@ export const Stage: React.FC<StageProps> = ({
       <AbsoluteFill>{children}</AbsoluteFill>
 
       {/* Subtle studio vignette */}
-      {vignette && (
+      {vignette && !seeThrough && (
         <AbsoluteFill
           style={{
             pointerEvents: "none",
@@ -114,7 +115,7 @@ export const Stage: React.FC<StageProps> = ({
       )}
 
       {/* Subtle procedural film grain (eliminates 8-bit H.264 gradient banding) */}
-      {grain && (
+      {grain && !seeThrough && (
         <AbsoluteFill
           style={{
             pointerEvents: "none",

@@ -10,8 +10,13 @@
  * gained to the target loudness, peaks caught by a lookahead limiter, muxed back as one
  * AAC encode.
  *
+ * With --transparent it writes the film without its background instead, to lay over something else:
+ *  1. .mov (ProRes 4444) for a video editor, with sound
+ *  2. .webm (VP9) for Chrome, Edge and Firefox
+ *  3. -safari.mov (HEVC) for Safari, only on a Mac
+ *
  * Usage:
- *   pnpm export <CompositionId> [outDir] [posterFrame]
+ *   pnpm export <CompositionId> [outDir] [posterFrame] [--transparent]
  * Example:
  *   pnpm export MyApp-SummerLaunch out/my-app 95
  */
@@ -22,11 +27,13 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { ROOT, localBin } from "./lib/studio.mjs";
+import { exportTransparent } from "./lib/transparent.mjs";
 
-const [, , compositionId, outDirArg = "out", posterFrame = "45"] = process.argv;
+const transparent = process.argv.includes("--transparent");
+const [compositionId, outDirArg = "out", posterFrame = "45"] = process.argv.slice(2).filter((arg) => arg !== "--transparent");
 
-if (!compositionId) {
-  console.error("Usage: pnpm export <CompositionId> [outDir=out] [posterFrame=45]");
+if (!compositionId || compositionId.startsWith("--")) {
+  console.error("Usage: pnpm export <CompositionId> [outDir=out] [posterFrame=45] [--transparent]");
   process.exit(1);
 }
 
@@ -34,6 +41,13 @@ const outDir = path.resolve(process.cwd(), outDirArg);
 fs.mkdirSync(outDir, { recursive: true });
 
 const safeName = compositionId.toLowerCase();
+if (transparent) {
+  const { files, problem } = exportTransparent(compositionId, path.join(outDir, `${safeName}-transparent`));
+  console.log("\nDone:");
+  for (const { file, use } of files) console.log(`  ${file} (${(fs.statSync(file).size / (1024 * 1024)).toFixed(2)} MB): ${use}`);
+  if (problem) console.error(`\n${problem}`);
+  process.exit(problem ? 1 : 0);
+}
 const masterMp4 = path.join(outDir, `${safeName}.mp4`);
 const changelogMp4 = path.join(outDir, `${safeName}-changelog.mp4`);
 const posterPng = path.join(outDir, `${safeName}-poster.png`);

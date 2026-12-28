@@ -205,6 +205,7 @@ pnpm study:video ~/Downloads/reference.mp4          # how a video you like is bu
 pnpm studio                                         # preview
 pnpm audit:video MyApp-SummerLaunch                 # contact sheets and measured problems
 pnpm export MyApp-SummerLaunch out/my-app 95        # master, light muted cut, poster
+pnpm export MyApp-Badge out/my-app --transparent    # without its background, to lay over another video or a page
 ```
 
 ### Record a web app
@@ -245,9 +246,10 @@ Clips made anywhere else come in with `pnpm clip:add`. Your own come in like thi
 pnpm clip:own --from ~/Downloads/IMG_0412.MOV --video my-app/summer-launch   # normal colors, upright, without the place
 pnpm audio:words public/projects/my-app/summer-launch/own/img-0412.mp4       # what is said in it, word by word
 pnpm clip:match --video my-app/summer-launch                                # one look for all the clips
+pnpm clip:faces --video my-app/summer-launch                                # where the faces are, so captions stay off them
 ```
 
-All of this happens on your computer. `audio:words` knows 25 European languages, and downloads about 700 MB the first time. With the words, the agent can cut out the silences and write the captions.
+All of this happens on your computer. `audio:words` knows 25 European languages, and downloads about 700 MB the first time. With the words, the agent can cut out the silences and write the captions. A fan or a street behind a voice? Add `--clean` to `clip:own`, or run `pnpm audio:clean` on a sound file.
 
 `pnpm media:clean` deletes temporary recordings and renders, and keeps generated clips and your own.
 
