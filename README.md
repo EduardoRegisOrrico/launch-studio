@@ -156,7 +156,7 @@ If a clip is interrupted, run the same command again: it picks up the clip you a
 pnpm launch connect            # shows the links, asks, then makes them
 ```
 
-This links the studio's four skills into the folders where your agents look for them: `~/.claude/skills` for Claude Code, and `~/.agents/skills` for Codex, Cursor, VS Code, Gemini CLI and OpenCode. The skills hold the workflow and the quality checklist this studio follows, and the agent runs the commands below by itself.
+This links the studio's eight skills into the folders where your agents look for them: `~/.claude/skills` for Claude Code, and `~/.agents/skills` for Codex, Cursor, VS Code, Gemini CLI and OpenCode. The skills hold the workflow and the quality checklist this studio follows, and the agent runs the commands below by itself.
 
 | Skill | Ask for it like this |
 |---|---|
@@ -164,6 +164,10 @@ This links the studio's four skills into the folders where your agents look for 
 | `video-script` | "Write the narration", "the opening is weak" |
 | `video-sound` | "The music is too loud", "add sound to this video" |
 | `video-study` | "Make mine feel like this video", with the file |
+| `film-idea` | "Give me a concept", "which song fits?", "it is correct but boring" |
+| `song-cut` | "Cut it to the music", "the cuts feel late" |
+| `one-object` | "One thing should go through the whole video", "the scenes feel unrelated" |
+| `moving-words` | "The text looks like slides", "type it, edit it, count it" |
 
 Any other agent works too: tell it to read `skills/launch-video/SKILL.md` in the studio's folder.
 
@@ -235,6 +239,7 @@ Clips made anywhere else come in with `pnpm clip:add`. `pnpm media:clean` delete
 | `public/projects/`, `public/brands/` | Recordings, sound, logos |
 | `skills/launch-video/` | The workflow, shot recipes and review checklist |
 | `skills/video-script/`, `skills/video-sound/`, `skills/video-study/` | Words, sound, and how to learn from a reference video |
+| `skills/film-idea/`, `skills/song-cut/`, `skills/one-object/`, `skills/moving-words/` | The idea, cuts on the beat, one object from scene to scene, and text that acts. With code to copy |
 | `scripts/`, `bin/` | The commands |
 | `scripts/chat/`, `src/components/storyboard/` | What a chat uses to make a video without writing code |
 
