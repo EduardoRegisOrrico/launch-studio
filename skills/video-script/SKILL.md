@@ -111,7 +111,7 @@ node -p "const c = require('./public/projects/<project>/<slug>/vo-01.captions.js
    Text with a `$` goes in single quotes, or the shell eats the number.
 4. Generate the first line and let them hear it. Do the others when they like the voice and the pace. `--speed` takes 0.8–1.2. Don't use `playbackRate` for this: the captions would not follow.
 
-With ElevenLabs, running the same line again is free **only for the same `--out`**. Another file name, or one changed comma, pays again.
+With ElevenLabs, running the same line again is free **only for the same `--out`**. Another file name, or one changed comma, pays again. With the studio's MCP server, the tools are `list_voices` and `generate_voice`, and the video has to exist first.
 
 The free voice (Supertonic 3) asks for one thing: people should be able to tell that a computer made it. Tell the person to say so where they post the video, such as "Voice made with AI".
 

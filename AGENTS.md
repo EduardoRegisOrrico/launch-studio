@@ -20,7 +20,7 @@ A [Remotion 4](https://www.remotion.dev) studio for product launch and changelog
 - `src/registry.ts`: the list of videos. `pnpm new:video` adds to it.
 - `public/brands/<project>/`: logos. `public/projects/<project>/<slug>/`: recordings, screenshots and sound of one video.
 - `skills/`: `launch-video` is the whole workflow. `film-idea`, `song-cut`, `one-object` and `moving-words` add to it: the concept, cuts on the beat, one object from scene to scene, and text that acts. Copy their `parts/` into a video's folder.
-- `bin/launch-studio.mjs`: every command behind `pnpm launch`. `scripts/providers/`: Runway and Higgsfield. `scripts/voice/`: the free voice. `scripts/setup/`: accounts and agents.
+- `bin/launch-studio.mjs`: every command behind `pnpm launch`. `scripts/providers/`: Runway and Higgsfield. `scripts/voice/`: the free voice. `scripts/mcp/`: the studio as an MCP server, over stdio. `scripts/setup/`: accounts and agents.
 - `scripts/chat/`: for people who use a chat app, such as Claude on a phone, and write no code. The chat runs `chat.mjs` on its own computer in the cloud and sends a plan as data. `src/components/storyboard/` draws it, and nothing in a plan runs as code. `guide.md` is what the chat reads first. A coding agent does not need it.
 
 ## Commands
@@ -28,6 +28,7 @@ A [Remotion 4](https://www.remotion.dev) studio for product launch and changelog
 | Command | What it does |
 |---|---|
 | `pnpm launch setup` / `doctor` / `accounts` / `connect` | Accounts and agents. Setup needs a person at the terminal |
+| `pnpm launch connect --mcp` | How to add the studio's MCP server to an agent. It changes nothing by itself |
 | `pnpm studio` | Preview in the browser |
 | `pnpm new:brand <project> "<Name>" [#hex] [light\|dark] --from <files>` | New brand preset. `--from` names the project files its design was read from |
 | `pnpm new:video <project> <slug> [seconds] [--mode screen\|flat\|3d\|footage] [--vertical]` | Scaffold and register a video. `--mode` starts from a finished film ([MODES.md](./skills/launch-video/MODES.md)). `--vertical` also registers `<Id>Vertical` (1080×1920) |

@@ -80,6 +80,17 @@ test("every agent gets the studio's skills, in the folder it reads, and keeps it
   assert.match((await connect("--yes")).output, /The video-study skill is already linked/);
 });
 
+test("says how to add the MCP server, with whole paths, and changes nothing", async () => {
+  const before = fs.readdirSync(studio.home, { recursive: true }).length;
+  const { code, output } = await studio.run(["connect", "--mcp"]);
+  assert.equal(code, 0, output);
+  assert.match(output, /claude mcp add --scope user launch-studio -- \/.*node.* mcp\n/);
+  const { command, args } = JSON.parse(output.slice(output.indexOf("\n{"), output.lastIndexOf("}") + 1)).mcpServers["launch-studio"];
+  assert.ok(path.isAbsolute(command) && fs.existsSync(command), command);
+  assert.deepEqual(args, [studio.at("bin/launch-studio.mjs"), "mcp"]);
+  assert.equal(fs.readdirSync(studio.home, { recursive: true }).length, before);
+});
+
 test("doctor names what is missing and how to fix it", async () => {
   const missing = await studio.run(["doctor"]);
   assert.equal(missing.code, 1);

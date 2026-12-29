@@ -11,8 +11,9 @@ const COMMANDS = {
   "Get started": {
     setup: ["Connect your accounts and your AI agent, step by step", node("setup/setup.mjs")],
     doctor: ["Check that everything the studio needs is here (--online also tests the keys)", node("setup/doctor.mjs")],
-    connect: ["Teach the AI agents on this computer to use the studio", node("setup/connect.mjs")],
+    connect: ["Teach the AI agents on this computer to use the studio (--mcp: how to add it as an MCP server)", node("setup/connect.mjs")],
     accounts: ["List accounts, or: accounts add <name>, accounts remove <name>", node("setup/accounts.mjs")],
+    mcp: ["The studio as an MCP server, over stdio. Your agent starts it by itself", null],
   },
   "Make a video": {
     study: ["Measure how a reference video is built: study <file.mp4>", node("study.mjs")],
@@ -61,6 +62,15 @@ if (name === undefined || ["help", "--help", "-h"].includes(name)) {
   console.log(help());
 } else if (["--version", "-v"].includes(name)) {
   console.log(VERSION);
+} else if (name === "mcp") {
+  try {
+    await import("../scripts/mcp/server.mjs");
+  } catch (error) {
+    if (error.code !== "ERR_MODULE_NOT_FOUND") throw error;
+    // stdout belongs to the protocol, so problems go to stderr.
+    console.error(`Launch Studio is not installed yet. Run: cd "${ROOT}" && pnpm install`);
+    process.exitCode = 1;
+  }
 } else {
   const command = Object.assign({}, ...Object.values(COMMANDS))[name]?.[1];
   if (!command) {
