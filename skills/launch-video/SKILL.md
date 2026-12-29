@@ -18,7 +18,7 @@ The video must look like the project. The studio's own colors, the example video
 STUDIO="$(cd "$(realpath "<base directory of this skill>")/../.." && pwd)"
 ```
 
-Run shell commands from `$STUDIO`.
+Run shell commands from `$STUDIO`. With the `launch-studio` MCP server connected, `studio_status` returns the same folder, and its tools run the main commands below for you.
 
 **Say what you are doing.** Before each step, tell the user in one short line what happens now, what comes next, and how long it takes when it is more than a few seconds: "Reading your theme and the export screen, then I show you a storyboard."
 
@@ -96,7 +96,7 @@ Runway and Higgsfield can make short live-action or atmospheric clips. Use them 
 
 **Never generate the product.** Its interface, logo and text must be real, and models misspell text. Do not generate a real person's likeness.
 
-1. **See what is connected:** `pnpm launch accounts`. Accounts are optional and belong to the user. If none is connected, tell them about `pnpm launch setup`. Never ask for a key in the chat.
+1. **See what is connected:** `pnpm launch accounts`, or `studio_status`. Accounts are optional and belong to the user. If none is connected, tell them about `pnpm launch setup`. Never ask for a key in the chat.
 2. **Show the price and wait for a yes.** `pnpm clip:generate` without `--approve-usd` is free and generates nothing.
 3. **Generate:**
    ```bash

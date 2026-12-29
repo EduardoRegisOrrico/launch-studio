@@ -182,6 +182,22 @@ This links the studio's eight skills into the folders where your agents look for
 
 Any other agent works too: tell it to read `skills/launch-video/SKILL.md` in the studio's folder.
 
+### As an MCP server
+
+The studio is also an MCP server, over stdio. Your agent starts it on your computer, and it works from any folder. It gives the agent the guides, the main commands and the rendered pictures as tools, so it helps most in an app that shows no terminal.
+
+```bash
+pnpm launch connect --mcp      # the lines to add it, with the paths of your computer
+```
+
+In Claude Code, for example:
+
+```bash
+claude mcp add --scope user launch-studio -- node /path/to/launch-studio/bin/launch-studio.mjs mcp
+```
+
+The agent still writes the scenes as files, so it needs access to the studio's folder. Renders run in the background and finish even if you close the agent. A clip still needs your yes to its price, and no tool shows a key.
+
 ## Find references first
 
 The best launch videos start from good examples. We recommend [Lowkey](https://lowkey.so/), a library of product launch films broken down into hook, demo, proof and call to action. Pick 3 or 4 that fit your product and give your agent the links:
@@ -264,7 +280,7 @@ All of this happens on your computer. `audio:words` knows 25 European languages,
 | `skills/launch-video/` | The workflow, the four kinds of video, shot recipes and review checklist |
 | `skills/video-script/`, `skills/video-sound/`, `skills/video-study/` | Words, sound, and how to learn from a reference video |
 | `skills/film-idea/`, `skills/song-cut/`, `skills/one-object/`, `skills/moving-words/` | The idea, cuts on the beat, one object from scene to scene, and text that acts. With code to copy |
-| `scripts/`, `bin/` | The commands |
+| `scripts/`, `bin/` | The commands and the MCP server |
 | `scripts/chat/`, `src/components/storyboard/` | What a chat uses to make a video without writing code |
 
 `pnpm test` runs the tests. They use local stand-ins for every service, so they cost nothing.
