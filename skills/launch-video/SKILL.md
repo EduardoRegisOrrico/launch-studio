@@ -77,7 +77,19 @@ Before writing any storyboard or code:
 
 ## Step 1b: Study References
 
-Before the storyboard, study 3 or 4 launch films that match the product, the announcement and the visual language. [Lowkey](https://lowkey.so/) is a good place to look: its pages break launch films into hook, demo, proof and CTA. If the user names a film, start there. If they give you a film as a file, run `pnpm study:video <file>` and follow [video-study](../video-study/SKILL.md). Fill in the video's `REFERENCES.md`: the hook, the first product shot, cuts or continuous camera, music or voice, what to borrow, what to leave out.
+Before the storyboard, study 3 or 4 launch films that match the product, the announcement and the visual language. Do it for every video, without waiting to be asked. The studio has a catalog of them from [Lowkey](https://lowkey.so/), with the hook, the first demo, the chapters and a breakdown of each, and searching it needs no internet:
+
+```bash
+pnpm ref:lowkey search "developer tool code review"        # the product or the announcement, in English
+pnpm ref:lowkey search "camera glide" --tag product-ui     # the look. `pnpm ref:lowkey tags` lists the tags
+pnpm ref:lowkey show linear/diffs                          # everything about one film
+pnpm ref:lowkey stills linear/diffs                        # pictures of its chapters, to open (uses the internet)
+pnpm ref:lowkey refs linear/diffs attio/ask-attio mobbin/mcp --video <project>/<slug>
+```
+
+Search two or three ways, read the best ones, and choose: the first results are not always the right films. The last command writes the films you picked in the video's `REFERENCES.md`, so create the video first (`pnpm new:video`, after step 1c if the kind is not decided). With the MCP server, use `find_references` and `save_references`. In the storyboard, tell the user which films you picked and what you borrow from each.
+
+If the user names a film, start there. If they give you a film as a file, run `pnpm study:video <file>` and follow [video-study](../video-study/SKILL.md). Then complete `REFERENCES.md`: cuts or continuous camera, music or voice, what to borrow, what to leave out.
 
 - Borrow structure, pacing, openings and shot language, then rebuild them with this product's real UI.
 - Never put third-party footage, logos or distinctive brand shots in the video.

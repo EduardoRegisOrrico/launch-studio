@@ -16,6 +16,7 @@ const COMMANDS = {
     mcp: ["The studio as an MCP server, over stdio. Your agent starts it by itself", null],
   },
   "Make a video": {
+    refs: ['Launch films to study first: refs search "<words>", refs show <company/film>', node("lowkey/cli.mjs")],
     study: ["Measure how a reference video is built: study <file.mp4>", node("study.mjs")],
     brand: ['New brand: brand <project> "<Name>" "#6366f1" <light|dark>', node("new-brand.mjs")],
     video: ["New video: video <project> <slug> <seconds> [--mode screen|flat|3d|footage] [--vertical]", node("new-video.mjs")],

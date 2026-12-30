@@ -58,7 +58,7 @@ If a number and a picture disagree, believe the picture. The output has its own 
 
 ## 5. Write it into REFERENCES.md
 
-`pnpm new:video` creates `src/projects/<project>/<slug>/REFERENCES.md` with a table. Fill in one row per film. Under the table, add three short parts for each one:
+`pnpm new:video` creates `src/projects/<project>/<slug>/REFERENCES.md` with a table. If you also take films from the Lowkey catalog, run `pnpm ref:lowkey refs` first, because it writes the whole file. Fill in one row per film. Under the table, add three short parts for each one:
 
 - **Measured:** the lines from `study.md` that matter for what the person likes.
 - **Seen:** what the pictures show, with times.

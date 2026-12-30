@@ -20,6 +20,7 @@ A [Remotion 4](https://www.remotion.dev) studio for product launch and changelog
 - `src/registry.ts`: the list of videos. `pnpm new:video` adds to it.
 - `public/brands/<project>/`: logos. `public/projects/<project>/<slug>/`: recordings, screenshots and sound of one video.
 - `skills/`: `launch-video` is the whole workflow. `film-idea`, `song-cut`, `one-object` and `moving-words` add to it: the concept, cuts on the beat, one object from scene to scene, and text that acts. Copy their `parts/` into a video's folder.
+- `references/lowkey/`: a catalog of launch films, with the hook, chapters and breakdown of each. `scripts/lowkey/` searches it.
 - `bin/launch-studio.mjs`: every command behind `pnpm launch`. `scripts/providers/`: Runway and Higgsfield. `scripts/voice/`: the free voice. `scripts/mcp/`: the studio as an MCP server, over stdio. `scripts/setup/`: accounts and agents.
 - `scripts/chat/`: for people who use a chat app, such as Claude on a phone, and write no code. The chat runs `chat.mjs` on its own computer in the cloud and sends a plan as data. `src/components/storyboard/` draws it, and nothing in a plan runs as code. `guide.md` is what the chat reads first. A coding agent does not need it.
 
@@ -33,6 +34,7 @@ A [Remotion 4](https://www.remotion.dev) studio for product launch and changelog
 | `pnpm new:brand <project> "<Name>" [#hex] [light\|dark] --from <files>` | New brand preset. `--from` names the project files its design was read from |
 | `pnpm new:video <project> <slug> [seconds] [--mode screen\|flat\|3d\|footage] [--vertical]` | Scaffold and register a video. `--mode` starts from a finished film ([MODES.md](./skills/launch-video/MODES.md)). `--vertical` also registers `<Id>Vertical` (1080×1920) |
 | `pnpm typecheck` | TypeScript check |
+| `pnpm ref:lowkey search "<words>"` / `show <company/film>` / `refs <films> --video <project>/<slug>` | Finds launch films to study, and writes the ones you pick in the video's `REFERENCES.md`. Offline. `stills <company/film>` downloads pictures of the chapters |
 | `pnpm study:video <file> [--out <dir>]` | Measures a reference video: shots, pace, movement, opening, sound, tempo and colors, with contact sheets |
 | `pnpm audit:video <Id> [--frames a-b] [--loop]` | Contact sheets, strips of the busiest moments, and measured problems: empty or dead screens, movement that stutters or shakes, a voice too close to the music, sound a phone can't play. `--loop` checks the seam of a film that plays in a circle |
 | `pnpm export <Id> [outDir] [posterFrame]` | Master MP4 (BT.709, -17 LUFS), muted changelog MP4, poster PNG |
@@ -65,7 +67,7 @@ A [Remotion 4](https://www.remotion.dev) studio for product launch and changelog
 4. **Works without sound.** Every key beat has a caption or an on-screen callout.
 5. **Look before finishing.** Run `pnpm audit:video <Id>` (and `<Id>Vertical`), open every picture it lists, and judge them with `skills/launch-video/CRITIC_RUBRIC.md`.
 6. **Motion comes from the frame number.** Use `SPRINGS`, `<CameraRig>` and the kit's transitions; see `skills/launch-video/SHOT_RECIPES.md`. Never CSS `transition` or `animate-*`.
-7. **Study first.** Write `REFERENCES.md` with 3 or 4 matching films, from the owner or from [Lowkey](https://lowkey.so/). Borrow structure and pacing, never footage. If the owner gives you a film as a file, run `pnpm study:video <file>` and follow [skills/video-study](./skills/video-study/SKILL.md).
+7. **Study first, every time, without being asked.** Search the [Lowkey catalog](./references/lowkey/README.md) with `pnpm ref:lowkey search`, pick 3 or 4 matching films, and write `REFERENCES.md` with `pnpm ref:lowkey refs`. Films the owner names come first. Borrow structure and pacing, never footage. If the owner gives you a film as a file, run `pnpm study:video <file>` and follow [skills/video-study](./skills/video-study/SKILL.md).
 8. **Frame 0 is the thumbnail.** Give the first headline a negative `delay` so it is already readable.
 9. **Time by source, not by frame.** Cut recordings with `createEdit()` or `tightenCapture()` and place things with `edit.at(<source second>)`.
 10. **Never zoom past the recording.** The sharp limit is recording width ÷ on-screen frame width. Don't re-encode recordings.

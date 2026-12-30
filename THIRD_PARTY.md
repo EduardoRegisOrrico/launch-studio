@@ -66,6 +66,10 @@ Not in this repository. The first `pnpm clip:faces` downloads it to `.launch-stu
 
 Installed as a package, under the [MIT license](https://github.com/mrdoob/three.js/blob/dev/LICENSE). It draws the 3D films.
 
+## Lowkey catalog
+
+`references/lowkey/catalog.json` holds facts, links and short written breakdowns of launch films, collected from the public pages of [Lowkey](https://lowkey.so/). The texts belong to Lowkey and the films to their makers. They are **not** under this project's MIT license, and are here only to help you find films to study. No film or picture is in this repository. Lowkey is an independent site and is not affiliated with this project.
+
 ## Sounds
 
 The starter sounds in `public/sfx/` and the example's song are built from math by `scripts/audio/starter-sounds.mjs`. No recording or sample is in them. They are part of this project and under its license.

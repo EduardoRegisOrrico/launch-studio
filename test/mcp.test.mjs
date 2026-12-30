@@ -26,7 +26,7 @@ after(() => client.close());
 test("tells an agent how to start", async () => {
   assert.match(client.getInstructions(), /workflow_guide first/);
   const { tools } = await client.listTools();
-  for (const name of ["studio_status", "workflow_guide", "create_video", "render_still", "export_video", "job_status", "estimate_clip", "generate_clip", "generate_voice"]) {
+  for (const name of ["studio_status", "workflow_guide", "create_video", "find_references", "save_references", "render_still", "export_video", "job_status", "estimate_clip", "generate_clip", "generate_voice"]) {
     assert.ok(tools.some((tool) => tool.name === name), name);
   }
   const { prompts } = await client.listPrompts();
@@ -81,6 +81,14 @@ test("makes a brand and a video of the kind that was asked for", async () => {
     assert.equal((await call("create_video", { project: "my-app", slug: "tour", seconds: 20 }, own)).error, false);
     const { videos } = JSON.parse((await call("studio_status", {}, own)).text);
     for (const id of ["MyApp-BigRelease", "MyApp-BigReleaseVertical", "MyApp-Tour"]) assert.ok(videos.some((each) => each.id === id), id);
+
+    // Films to study, from the catalog to the video's own file
+    assert.match((await call("find_references", { about: "developer tool code review" }, own)).text, /^linear\/diffs /m);
+    assert.match((await call("find_references", { film: "linear/diffs" }, own)).text, /Chapters:/);
+    const references = await call("save_references", { video: "my-app/tour", films: ["linear/diffs", "attio/ask-attio"] }, own);
+    assert.equal(references.error, false, references.text);
+    assert.match(studio.read("src/projects/my-app/tour/REFERENCES.md"), /\| https:\/\/lowkey\.so\/attio\/ask-attio \|/);
+    assert.equal((await call("save_references", { video: "my-app/tour", films: ["mobbin/mcp"] }, own)).error, true);
 
     // A free voice by default: nobody's credits are used without an id from their account.
     assert.match((await call("list_voices", { filter: "calm" }, own)).text, /M5 {2}man, warm and calm/);

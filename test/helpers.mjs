@@ -13,7 +13,7 @@ export function makeStudio() {
   const root = path.join(base, "studio");
   const home = path.join(base, "home");
   fs.mkdirSync(home, { recursive: true });
-  for (const item of ["bin", "scripts", "skills", "src", "public/brands", "public/projects/example", "package.json", "tsconfig.json", "remotion.config.ts", ".gitignore"]) {
+  for (const item of ["bin", "scripts", "skills", "references", "src", "public/brands", "public/projects/example", "package.json", "tsconfig.json", "remotion.config.ts", ".gitignore"]) {
     fs.cpSync(path.join(REPO, item), path.join(root, item), { recursive: true });
   }
   fs.symlinkSync(path.join(REPO, "node_modules"), path.join(root, "node_modules"));
