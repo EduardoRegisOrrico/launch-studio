@@ -13,6 +13,7 @@ import { estimateClip, normalizeRequest } from "../clips/generate.mjs";
 import { clipPaths, importClip } from "../clips/library.mjs";
 import { LANGUAGES, VOICES } from "../../src/components/storyboard/voices.mjs";
 import { accountStatus, resolveClipProvider } from "../lib/accounts.mjs";
+import { describe, findFilm, keyOf, listing, readCatalog, referencesFile, referencesPage, saveReferences, searchFilms } from "../lowkey/catalog.mjs";
 import { cancelJob, jobLog, listJobs, quickJob, readJob, startJob, waitForJob } from "../lib/jobs.mjs";
 import { MODES } from "../lib/modes.mjs";
 import { checkSpend, dollars, spentToday } from "../lib/spend.mjs";
@@ -43,7 +44,7 @@ const GUIDES = {
 const server = new McpServer(
   { name: "launch-studio", version: VERSION },
   {
-    instructions: `Launch Studio makes product launch and changelog videos in code (Remotion). The studio folder is ${ROOT}. Scenes are React files there, which you edit with your own file tools. The studio is only the tool: each video is for another project, in another folder. Read workflow_guide first. Then find that project (the folder you are working in, or ask for its path), read its design guide, theme, fonts, logo, components and real copy, and make the video in that design. Never use the studio's own look or colors you made up. The guides also name commands that are not tools here: run those in a terminal, in the studio folder. Rendering and the free voice cost nothing. Clips, music, sound effects and ElevenLabs voices spend the person's money or credits: for a clip, show the price from estimate_clip and get their yes before generate_clip.`,
+    instructions: `Launch Studio makes product launch and changelog videos in code (Remotion). The studio folder is ${ROOT}. Scenes are React files there, which you edit with your own file tools. The studio is only the tool: each video is for another project, in another folder. Read workflow_guide first. Then find that project (the folder you are working in, or ask for its path), read its design guide, theme, fonts, logo, components and real copy, and make the video in that design. Before the storyboard, pick 3 or 4 launch films to study with find_references and save them with save_references. Never use the studio's own look or colors you made up. The guides also name commands that are not tools here: run those in a terminal, in the studio folder. Rendering and the free voice cost nothing. Clips, music, sound effects and ElevenLabs voices spend the person's money or credits: for a clip, show the price from estimate_clip and get their yes before generate_clip.`,
   },
 );
 
@@ -172,6 +173,38 @@ tool(
     input: { project: slug, slug, kind: z.enum(Object.keys(MODES)).default("screen"), seconds: z.number().min(5).max(180).optional().describe("Only for screen, 25 when left out. The others are 16 s, cut to their song"), vertical: z.boolean().default(false).describe("Also register a 1080x1920 version for Reels, Shorts and TikTok") },
   },
   ({ project, slug: id, kind, seconds, vertical }) => script("new-video.mjs", [project, id, ...(seconds ? [seconds] : []), "--mode", kind, ...(vertical ? ["--vertical"] : [])]),
+);
+
+tool(
+  "find_references",
+  {
+    title: "Find launch films to study",
+    description: "Searches the studio's catalog of launch films from Lowkey: hook, first demo, chapters and a written breakdown of each. Do it for every video, before the storyboard, without waiting to be asked. Search two or three ways (the product, the announcement, the look), read the best ones with film, then save 3 or 4 with save_references. Works offline.",
+    input: {
+      about: z.string().default("").describe("English words for the product, the announcement or the look. Example: developer tool code review"),
+      tag: z.string().optional().describe("Only films with this tag, like product-ui, 3d or kinetic-typography. An unknown tag lists them all"),
+      limit: z.number().int().min(1).max(30).default(8),
+      film: z.string().optional().describe("Instead of a search, everything about one film, as company/film. Example: linear/diffs"),
+    },
+    readOnly: true,
+  },
+  async ({ about, tag, limit, film }) => (film ? describe(findFilm(readCatalog(), film)) : listing(searchFilms(readCatalog(), about, { tag, limit }))),
+);
+
+tool(
+  "save_references",
+  {
+    title: "Save the films to study",
+    description: "Writes the chosen films in the video's REFERENCES.md. Create the video first. Then fill in \"Worth borrowing\" and \"Leave out\" in that file yourself. It does not replace references that are already there.",
+    input: { video, films: z.array(z.string()).min(1).max(8).describe("From find_references, as company/film. 3 or 4 is enough") },
+  },
+  async ({ video: target, films }) => {
+    const catalog = readCatalog();
+    const chosen = films.map((name) => findFilm(catalog, name));
+    const file = referencesFile(target);
+    saveReferences(file, referencesPage(catalog, chosen));
+    return `Saved ${chosen.map(keyOf).join(", ")} in ${relative(file)}. Now fill in "Worth borrowing" and "Leave out" there.`;
+  },
 );
 
 tool(
@@ -391,7 +424,7 @@ server.registerPrompt(
   "launch-video",
   { title: "Make a launch video", description: "Start a launch or changelog video", argsSchema: { about: z.string().describe("The product or feature, and where the video will be posted") } },
   ({ about }) => ({
-    messages: [{ role: "user", content: text(`Make a launch video with Launch Studio about: ${about}\n\nCall studio_status and workflow_guide (topic "workflow") first, then follow that workflow. Before the storyboard, read the files of the project this is for, tell me what design you found and in which files, and use that design. If you don't know where the project is, ask me. Show me the storyboard before you build it, and the price before anything that costs money.`) }],
+    messages: [{ role: "user", content: text(`Make a launch video with Launch Studio about: ${about}\n\nCall studio_status and workflow_guide (topic "workflow") first, then follow that workflow. Before the storyboard, read the files of the project this is for, tell me what design you found and in which files, and use that design. Pick 3 or 4 films with find_references and tell me what you borrow from each. If you don't know where the project is, ask me. Show me the storyboard before you build it, and the price before anything that costs money.`) }],
   }),
 );
 

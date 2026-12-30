@@ -200,7 +200,14 @@ The agent still writes the scenes as files, so it needs access to the studio's f
 
 ## Find references first
 
-The best launch videos start from good examples. We recommend [Lowkey](https://lowkey.so/), a library of product launch films broken down into hook, demo, proof and call to action. Pick 3 or 4 that fit your product and give your agent the links:
+The best launch videos start from good examples. The studio comes with a [catalog of launch films](./references/lowkey/README.md) from [Lowkey](https://lowkey.so/), a library that breaks them down into hook, demo, proof and call to action. Your agent searches it before every storyboard, picks 3 or 4 that fit your product, and tells you what it borrows from each. To look yourself:
+
+```bash
+pnpm ref:lowkey search "developer tool code review"
+pnpm ref:lowkey show linear/diffs
+```
+
+Do you already have favorites? Give your agent the links:
 
 > Make a 20 second launch video for this project with Launch Studio, in this project's own design. Use these as references for pacing and structure: (your links)
 

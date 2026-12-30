@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { MODES, filesFor } from "./lib/modes.mjs";
+import { EMPTY_ROW, TABLE_HEAD } from "./lowkey/catalog.mjs";
 import { ROOT as root, parseArgs, readConfig } from "./lib/studio.mjs";
 
 const vertical = process.argv.includes("--vertical");
@@ -83,11 +84,13 @@ if (!fs.existsSync(referencesFile)) {
     `# References
 
 Launch films worth studying before the storyboard (3 or 4 is enough).
-https://lowkey.so/ is a good place to find them.
+Find them in the studio's Lowkey catalog, then fill this file in with the ones you pick:
 
-| Film | Link | Hook | First product shot | Worth borrowing | Leave out |
-|---|---|---|---|---|---|
-| | | | | | |
+    pnpm ref:lowkey search "<product, announcement or look>"
+    pnpm ref:lowkey refs <company/film> <company/film> <company/film> --video ${project}/${slug}
+
+${TABLE_HEAD}
+${EMPTY_ROW}
 
 Borrow structure, pacing and camera language, and rebuild them with this product's real
 interface. Never put someone else's footage in the video.
@@ -287,6 +290,7 @@ console.log(`Scaffolded video: ${videoFile}`);
 if (mode !== "screen") console.log(`Its words:        ${path.join(videoDir, "words.ts")}`);
 console.log(`Assets folder:    ${publicDir}`);
 console.log(`References:       ${referencesFile}`);
+console.log(`  Next, before the storyboard: pnpm ref:lowkey search "<product, announcement or look>", then pnpm ref:lowkey refs <3 or 4 films> --video ${project}/${slug}`);
 console.log(`Composition ID:   ${compositionId}${vertical ? ` and ${compositionId}Vertical` : ""}`);
 if (!hasBrand) {
   console.log(
